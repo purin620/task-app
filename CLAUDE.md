@@ -84,12 +84,12 @@ README.md                   # 利用者・開発者向けの説明（v11 で書�
 | 日付 | `ds()` `pd()` `addDays()` `mondayOf()` `holidays(y)`（祝日を法律の規則から計算。振替休日・国民の休日つき） |
 | 小さな道具 | `h()` `uid()` `toast()` `confirmBtn()` |
 | 保存 | `persist(key, delay)` `flush()` `pump()` `refFor()` `valueFor()` `startLocal()` `startDb()` `subscribeAll()` `migratePrivate()` `fromV1()` |
-| 画面の状態 | `UI` `go()` `scheduleRender()` `typing()` `renderAll()` |
+| 画面の状態 | `UI` `go()` `stepView()`（スワイプ・← →） `scheduleRender()` `typing()` `renderAll()` |
 | 1日 | `renderDay()` `noticeBanner()`（はじめに／バックアップのおすすめ。local モードだけ） `evItem()` |
 | 月 | `renderMonth()` `dayCell()` |
 | 時間割（週） | `renderWeek()` `pickSubject()` |
-| やること | `renderTasks()` `taskItem()` `openTask()` |
-| 予定・行事 | `openEvent()` |
+| やること | `renderTasks()` `taskItem()` `openTask()` `finishTask()` `nextDue()` |
+| 予定・行事 | `openEvent(ev, date, copyFrom)` `removeEvents()` `repeatDates()` `fyEnd()` |
 | シート | `openSheet(title, body)` → `close` 関数を返す（フォーカスをシート内に閉じこめる・Esc・背景スクロール止め） |
 | さがす | `fold()` `searchAll()` `openSearch()`（Ctrl/⌘+K） |
 | 設定 | `renderSettings()` `exportData()` `importText()` `mergePartial()` `sendKeys(keys, msg, undo)` `openPasteSheet()` `moveKid()` `removeKid()` `rewriteKidArrays()` |
@@ -141,13 +141,15 @@ S = {
 
 ### Event（予定・行事）
 ```js
-{ id, title, cat, date:'YYYY-MM-DD', end:'' /*数日続くとき*/, time:'HH:MM', timeEnd, place, note, color:'' /*空なら種類の色*/ }
+{ id, title, cat, date:'YYYY-MM-DD', end:'' /*数日続くとき*/, time:'HH:MM', timeEnd, place, note, color:'' /*空なら種類の色*/, series?:'s<uid>' }
 ```
+- `series`（v11）：くり返しで作った予定の仲間の印。くり返しは1回ずつ別の Event として作る（最大60回、既定は年度末まで、祝日・土日はとばせる）。編集は1件ずつ、削除は「この日だけ」か「これ以降をまとめて」。
 
 ### Task（やること）
 ```js
-{ id, title, due:'YYYY-MM-DD'|'', pri:'high'|'mid'|'low', cat:'', note:'', done:false, doneAt?, created }
+{ id, title, due:'YYYY-MM-DD'|'', pri:'high'|'mid'|'low', cat:'', note:'', done:false, doneAt?, created, rep?:''|'week'|'month', nextId? }
 ```
+- `rep`（v11）：くり返すやること。完了にすると `finishTask()` が次の期限の分を1つ作り、元に `nextId` を付ける（チェックを外して付け直しても二重に作らない）。
 
 ### Day（日ごと）
 ```js
@@ -253,6 +255,9 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 
 ### 共通（v11）
 - 🔍 さがす：予定・やること・日のメモ・児童メモから。全角半角・カタカナひらがなを区別しない
+- くり返しの予定（毎週・2週ごと・毎月）、くり返すやること（毎週・毎月）
+- 左右スワイプ・← → キーで 前の日／次の日（月・週も）。入力欄と横スクロールする表の上ではスワイプしない
+- 予定の終了時刻が開始より前なら保存しない
 - 削除のあとに「元にもどす」（予定・やること・完了まとめ消し・児童の削除）
 - 予定の「コピー」は保存を押すまで追加しない（v10 まではコピーした時点で追加されていた）
 - 印刷（月・時間割。A4 横）。印刷ボタンは GitHub 版だけ（Artifact の中では印刷できないことがあるため）
@@ -316,7 +321,7 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 | v8 | 2026-11-20 | 81a29a4 | partial 形式の読み込み |
 | v9 | 2026-11-20 | eece9a3 | 「貼り付けて読み込む」 |
 | v10 | 2026-11-20 | 4774572 | 読み込み時に未送信の分がスナップショットで消える不具合を修正（`sendKeys` で全件 dirty） |
-| v11 | 2026-12-09 | （ブランチ `claude/friendly-allen-e1c7af`） | 製品品質の改善：さがす、元にもどす、呼び名の並べかえ（記録がずれない）、印刷、オフライン、バックアップの案内、はじめにの案内、アクセシビリティ、既定の時間割を汎用に、README・ビルドスクリプト・テスト |
+| v11 | 2026-12-09 | （ブランチ `claude/friendly-allen-e1c7af`） | 製品品質の改善：さがす、元にもどす、くり返しの予定・やること、スワイプ移動、呼び名の並べかえ（記録がずれない）、印刷、オフライン、バックアップの案内、はじめにの案内、アクセシビリティ、既定の時間割を汎用に、README・ビルドスクリプト・テスト |
 
 データ作業（コード変更なし）：
 - 2026-11-20：R8予定表（Excel、月ごとシート、9行ブロック、赤字＝昨年度）から黒字だけ抽出 → DB に直接書き込み（events `r8e001`〜`r8e099`、days 157件、att 41件うち予定4件）

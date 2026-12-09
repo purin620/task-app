@@ -95,6 +95,42 @@ function ok(cond, name) {
   s = await store(page);
   ok(s.settings.kids.join() === 'Bさん,Aさん,Cさん' && s.days[today].kids[2] === 'Cさんのメモ', '「元にもどす」で戻る');
 
+  console.log('くり返し');
+  page = await fresh();
+  await page.evaluate(() => { document.querySelector('#dayJump').value = '2027-01-11'; document.querySelector('#dayJump').dispatchEvent(new Event('change')); });
+  await page.click('button:has-text("＋ 予定・行事を追加")');
+  await page.selectOption('#evCat', 'kk');
+  await page.selectOption('#evRepeat', 'w1');
+  await page.fill('#evRepeatUntil', '2027-02-08');
+  await page.click('.sheet button.primary:has-text("保存")');
+  await tick(page);
+  s = await store(page);
+  // 1/11 は成人の日なのでとばす → 1/18, 1/25, 2/1, 2/8
+  let dates = Object.values(s.events).map(e => e.date).sort();
+  ok(dates.join() === '2027-01-18,2027-01-25,2027-02-01,2027-02-08', '毎週の予定（祝日はとばす）：' + dates.join());
+  ok(new Set(Object.values(s.events).map(e => e.series)).size === 1, '同じ series でまとまる');
+  await page.evaluate(() => { document.querySelector('#dayJump').value = '2027-01-25'; document.querySelector('#dayJump').dispatchEvent(new Event('change')); });
+  await page.click('.ev:has-text("職員会議")');
+  await page.click('.sheet button:has-text("これ以降をまとめて削除")');
+  await page.click('.sheet button:has-text("件削除")');
+  await tick(page);
+  dates = Object.values((await store(page)).events).map(e => e.date);
+  ok(dates.join() === '2027-01-18', 'これ以降をまとめて削除');
+  await page.click('#tab-tasks');
+  await page.fill('#newTask', '週案を出す');
+  await page.fill('#newTaskDue', '2027-01-15');
+  await page.selectOption('#newTaskRep', 'week');
+  await page.click('form.task-form button[type=submit]');
+  await page.click('.task:has-text("週案を出す") input[type=checkbox]');
+  await page.waitForTimeout(600);
+  s = await store(page);
+  const nextT = Object.values(s.tasks).filter(t => !t.done);
+  ok(nextT.length === 1 && nextT[0].due === '2027-01-22' && nextT[0].rep === 'week', '毎週のやること：完了にすると次の分ができる');
+  await page.click('#tab-day');
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press('ArrowRight');
+  ok((await page.textContent('#v-day h1')).includes('1月26日'), '→ キーで次の日');
+
   console.log('ほかの画面');
   for (const v of ['month', 'week', 'tasks', 'settings', 'day']) {
     await page.click('#tab-' + v);
