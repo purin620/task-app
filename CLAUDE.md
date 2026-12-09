@@ -43,12 +43,15 @@ contract は `0.2.96`。
 ### リポジトリ `purin620/task-app`
 ```
 docs/
-├── index.html              # アプリ本体（HTML・CSS・JS を1ファイル。約2,070行）
+├── index.html              # アプリ本体（HTML・CSS・JS を1ファイル。約2,320行）
+├── sw.js                   # オフライン用 Service Worker（GitHub 版だけ登録）。index.html を更新したら VERSION を上げる
 ├── manifest.webmanifest    # ホーム画面用（name: Cadence 教員手帳）
 ├── icons/                  # icon-180/192/512.png, favicon-32.png
 └── shugo-jutsugo-slot.html # 別アプリ（主語・述語スロット）。Cadence とは無関係
+tests/smoke.js              # 動作確認（Playwright。npm test）
+tools/build_artifact.py     # Artifact 版を作る（npm run build:artifact → dist/cadence_artifact.html。dist/ は .gitignore）
 server.js / package.json    # ローカル確認用の Express（docs/ を配信するだけ）
-README.md                   # 古い記述が残っている（Node.js が必要と書いてある等）。直してよい
+README.md                   # 利用者・開発者向けの説明（v11 で書き直し）
 ```
 `app.js` / `style.css` は v2 で削除済み。外部ライブラリはビルドせず、必要なときに CDN から読む（後述）。
 
@@ -67,14 +70,7 @@ README.md                   # 古い記述が残っている（Node.js が必要
 
 つまり Artifact 版は `<title>…` で始まり `</script>` で終わる。Artifact サーバーが外側の `<html><head><body>` を付ける。
 
-```python
-# 参考：build_artifact.py（まだリポジトリには無い。作るなら tools/ などに）
-src = open('docs/index.html', encoding='utf-8').read().split('\n')
-i = next(k for k, l in enumerate(src) if l.startswith('<title>'))
-b = [l for l in src[i:] if l not in ('</head>', '<body>')]
-while b and b[-1] in ('', '</body>', '</html>'): b.pop()
-open('cadence_artifact.html', 'w', encoding='utf-8').write('\n'.join(b) + '\n')
-```
+この手順は `tools/build_artifact.py` にしてある（`python3 tools/build_artifact.py [出力先]`）。
 
 **更新するときは必ず両方の版を直す**：`docs/index.html` を直す → 上の手順で Artifact 版を作る → Artifact を再公開 → GitHub に push → プロジェクトファイルの2つの控えも上書き。
 
@@ -89,13 +85,14 @@ open('cadence_artifact.html', 'w', encoding='utf-8').write('\n'.join(b) + '\n')
 | 小さな道具 | `h()` `uid()` `toast()` `confirmBtn()` |
 | 保存 | `persist(key, delay)` `flush()` `pump()` `refFor()` `valueFor()` `startLocal()` `startDb()` `subscribeAll()` `migratePrivate()` `fromV1()` |
 | 画面の状態 | `UI` `go()` `scheduleRender()` `typing()` `renderAll()` |
-| 1日 | `renderDay()` `evItem()` |
+| 1日 | `renderDay()` `noticeBanner()`（はじめに／バックアップのおすすめ。local モードだけ） `evItem()` |
 | 月 | `renderMonth()` `dayCell()` |
 | 時間割（週） | `renderWeek()` `pickSubject()` |
 | やること | `renderTasks()` `taskItem()` `openTask()` |
 | 予定・行事 | `openEvent()` |
-| シート | `openSheet(title, body)` → `close` 関数を返す |
-| 設定 | `renderSettings()` `exportData()` `importText()` `mergePartial()` `sendKeys()` `openPasteSheet()` |
+| シート | `openSheet(title, body)` → `close` 関数を返す（フォーカスをシート内に閉じこめる・Esc・背景スクロール止め） |
+| さがす | `fold()` `searchAll()` `openSearch()`（Ctrl/⌘+K） |
+| 設定 | `renderSettings()` `exportData()` `importText()` `mergePartial()` `sendKeys(keys, msg, undo)` `openPasteSheet()` `moveKid()` `removeKid()` `rewriteKidArrays()` |
 | 写真から追加 | `setupPhoto()` `prepareFile()` `preparePdf()` `openPhotoSheet()` `photoPrompt()` `openReview()` `absPrompt()` `openAbsReview()` |
 | 時間割の提案 | `SHIDOU`（指導要領の根拠表） `JIREI`（実践例） `teianPrompt()` `openTeian()` `openTeianReview()` |
 | はじまり | `window.claude.use('db')` / `use('user')` → `startDb` か `startLocal` |
@@ -164,7 +161,7 @@ S = {
 - `att` は settings.kids の index と対応。null か `s` が空 ＝ 出席。
 - `plan:true` は「欠席予定」から入れたまだ確定していない予定。当日に出欠ボタンを押すと `plan` が消えて確定。
 - 中身が空（tt なし・memo なし・kids 空・att 空）の Day は DB から削除される（`valueFor` が null を返す）。
-- **児童の呼び名の順番を変えると、過去の出欠・児童メモの対応がずれる**（index で持っているため）。呼び名の並べ替え機能を作るときは days の配列も並べ替えること。
+- 呼び名は index で持っているので、**並べ替え・削除は必ず `moveKid()` / `removeKid()` を通す**（全部の days の `att` / `kids` 配列もいっしょに直す。v11 で設定画面を行ごとの編集に変えた）。
 
 ### クラウド DB（Artifact 版）
 ```
@@ -186,6 +183,9 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 | `calendarTaskApp.v1` | v1 のデータ。`cadence.v2` が無いとき `fromV1()` で一度だけ引き継ぐ（消さない） |
 | `cadence.ui` | 開いていた画面・時間割の表示モード・やることの絞りこみ |
 | `cadence.theme` | `light` / `dark` / 空（端末に合わせる） |
+| `cadence.welcomed` | 「はじめに」の案内を閉じた印 |
+| `cadence.lastExport` | 最後に書き出した時刻（ms） |
+| `cadence.backupSnooze` | バックアップの案内を「あとで」にした時刻（ms）。lastExport とあわせて14日で再表示 |
 
 ### id の決まり
 - 画面から作るものは `uid()` ＝ `Date.now().toString(36) + 乱数6文字`
@@ -249,17 +249,26 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 ### やること
 - 追加（期限・種類・優先度）、未完了/完了/すべて、種類で絞りこみ
 - 期限切れ／きょうまで／1週間以内／それより先／期限なし／完了 に分けて表示
-- 編集シート、完了したものをまとめて消す
+- 編集シート、完了したものをまとめて消す（「元にもどす」あり）
+
+### 共通（v11）
+- 🔍 さがす：予定・やること・日のメモ・児童メモから。全角半角・カタカナひらがなを区別しない
+- 削除のあとに「元にもどす」（予定・やること・完了まとめ消し・児童の削除）
+- 予定の「コピー」は保存を押すまで追加しない（v10 まではコピーした時点で追加されていた）
+- 印刷（月・時間割。A4 横）。印刷ボタンは GitHub 版だけ（Artifact の中では印刷できないことがあるため）
+- GitHub 版：オフラインで開ける（sw.js）、`navigator.storage.persist()`、はじめにの案内、14日ごとのバックアップの案内
+- タブは ← → キーで移れる。シートはフォーカスを閉じこめる
 
 ### 設定
 - 校時数・給食の位置・各校時の時刻
 - 時間割のボタン（1行1つ）
-- 児童の呼び名（1行1人。空にすると児童欄・出欠欄が出ない）
+- 児童の呼び名（行ごとに名前の変更・↑↓で並べかえ・消す・追加。だれもいないと児童欄・出欠欄が出ない）
 - 提案に使う学級の様子（`classInfo`、名前は書かない）
 - 予定の種類（名前・色・行事チェック・追加・削除。使用中は消せない）
 - やることの種類
 - 見た目（端末に合わせる／ライト／ダーク）
-- データ：ファイルに書き出す／ファイルから読み込む／貼り付けて読み込む
+- データ：ファイルに書き出す／ファイルから読み込む／貼り付けて読み込む、前回の書き出し日
+- このアプリについて（版 `APP_VERSION`・保存場所・外への送信）
 
 ### 📷 写真・ファイルから追加（Artifact 版のみ、右上ボタン）
 - `window.claude.use('sample')` → `limits()` で画像可否と枚数（最大6枚）を見てボタンを出す
@@ -307,6 +316,7 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 | v8 | 2026-11-20 | 81a29a4 | partial 形式の読み込み |
 | v9 | 2026-11-20 | eece9a3 | 「貼り付けて読み込む」 |
 | v10 | 2026-11-20 | 4774572 | 読み込み時に未送信の分がスナップショットで消える不具合を修正（`sendKeys` で全件 dirty） |
+| v11 | 2026-12-09 | （ブランチ `claude/friendly-allen-e1c7af`） | 製品品質の改善：さがす、元にもどす、呼び名の並べかえ（記録がずれない）、印刷、オフライン、バックアップの案内、はじめにの案内、アクセシビリティ、既定の時間割を汎用に、README・ビルドスクリプト・テスト |
 
 データ作業（コード変更なし）：
 - 2026-11-20：R8予定表（Excel、月ごとシート、9行ブロック、赤字＝昨年度）から黒字だけ抽出 → DB に直接書き込み（events `r8e001`〜`r8e099`、days 157件、att 41件うち予定4件）
@@ -315,11 +325,10 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 ## 10. 未完了・気づいたこと
 
 - **入学説明会**：12月学部会メモにあったが日付不明のため未登録。日付がわかったら events に追加（id 例 `gb12e09`、種類は学校行事 `gk` か学部・学級行事 `gb` をユーザーに確認）。
-- README.md が古い（「Node.js が必要」「calendar-task-app」等）。直してよい。
-- ビルドが手作業。`tools/build_artifact.py` のようなスクリプトをリポジトリに置くと楽（§3 のコード）。
-- 児童の呼び名を並べ替えると出欠の対応がずれる（§5）。
+- v11 は Artifact にはまだ出していない（ユーザーの確認待ち）。出すときは `npm run build:artifact` → publish_version。
+- 販売するなら：ライセンス、利用規約・プライバシーポリシー、端末をまたぐ同期（GitHub 版は端末ごと）、「写真から追加」「活動を提案」は claude.ai の中でしか動かない点、`teianPrompt` に「岩手県」「重複障害学級」が書きこまれている点を決める必要がある。
 - `openTeianReview` の `toMemo` チェックはあるが、提案の `note` はメモに入らない（仕様どおりか未確認）。
-- テストは無い。動作確認はブラウザで `docs/index.html` を開く（`npm start` で http://localhost:3000 でも可）。localStorage モードで動く。DB・sample 機能は claude.ai 上の Artifact でしか確かめられない。
+- テスト：`npm test`（tests/smoke.js。GitHub 版モードで、やること・予定・コピー・さがす・呼び名の並べかえと削除・元にもどす・各画面・スマホ幅を確かめる）。DB・sample 機能は claude.ai 上の Artifact でしか確かめられない。
 
 ## 11. Claude Code での進め方（おすすめ）
 

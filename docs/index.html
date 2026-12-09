@@ -109,7 +109,7 @@ main { padding-block: 16px 60px; }
 .chip.gyoji { background: var(--gyoji-soft); color: var(--gyoji); border-color: transparent; }
 .chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
 .chip.late { background: var(--gyoji); color: #fff; border-color: transparent; }
-input[type="text"], input[type="date"], input[type="time"], input[type="number"], select, textarea {
+input[type="text"], input[type="search"], input[type="date"], input[type="time"], input[type="number"], select, textarea {
   border: 1px solid var(--line); background: var(--card-2); border-radius: var(--r-sm); padding: 8px 10px; width: 100%; min-width: 0; font-size: 16px;
 }
 textarea { resize: vertical; }
@@ -244,6 +244,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
 /* シート（モーダル） */
 .overlay { position: fixed; inset: 0; background: rgba(15, 20, 25, .45); z-index: 50; display: grid; place-items: center; padding: 16px; padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 .sheet { background: var(--card); color: var(--ink); border-radius: 18px; width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 18px; display: grid; gap: 12px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.5); }
+.sheet:focus { outline: none; }
 .sheet h3 { font-family: var(--f-head); font-size: 19px; margin: 0; }
 .sheet .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .picks { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -264,7 +265,30 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
 .rv > input { width: 22px; height: 22px; margin-top: 8px; accent-color: var(--accent); }
 .rv-body { display: grid; gap: 6px; min-width: 0; }
 .rv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 99px; font-size: 14px; z-index: 60; max-width: calc(100% - 32px); }
+.toast-box { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; max-width: calc(100% - 32px); pointer-events: none; }
+.toast { background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 99px; font-size: 14px; display: flex; align-items: center; gap: 12px; pointer-events: auto; box-shadow: 0 8px 24px -10px rgba(0,0,0,.5); }
+.toast button { border: 0; background: transparent; color: var(--accent-soft); font-weight: 700; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+/* お知らせの帯（バックアップ・はじめに） */
+.banner { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--r); margin-bottom: 16px; background: var(--accent-soft); border: 1px solid transparent; }
+.banner.warn { background: var(--warn-soft); }
+.banner .msg { margin: 0; flex: 1 1 260px; font-size: 14px; }
+.banner b { font-family: var(--f-head); }
+.welcome ol { margin: 6px 0 0; padding-left: 1.4em; font-size: 14px; display: grid; gap: 2px; }
+
+/* 児童の呼び名の編集 */
+.kid-edit { display: grid; gap: 6px; }
+.kid-edit .r { display: grid; grid-template-columns: 1fr 34px 34px auto; gap: 6px; align-items: center; }
+.kid-edit .btn.icon { width: 34px; height: 34px; font-size: 15px; }
+.btn:disabled { opacity: .4; cursor: default; }
+
+/* さがす */
+.search-res { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.search-res .ev .t { font-size: 12px; }
+.search-res mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.about dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.about dt { color: var(--muted); }
+.about dd { margin: 0; }
 
 @media (max-width: 860px) {
   .day-grid, .set-grid { grid-template-columns: 1fr; }
@@ -282,6 +306,25 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   .date-head h1, .cal-head h1 { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* 印刷（月・時間割を紙に） */
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+  :root { --paper: #fff; --card: #fff; --card-2: #fff; --shadow: none; }
+  html, body { background: #fff !important; color: #000; }
+  body::before, .top, .toast-box, .overlay, .banner, .no-print, .btn, .seg, .check, .quick, input[type="date"] { display: none !important; }
+  main { padding: 0; }
+  .wrap { max-width: none; padding: 0; }
+  .card { box-shadow: none; break-inside: avoid; border-color: #bbb; }
+  .cell { min-height: 92px; border-color: #bbb; break-inside: avoid; }
+  .cell.other { opacity: .35; }
+  .mini-tt { display: block !important; }
+  .b, .chip, .slot, .dot { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tt-scroll { overflow: visible; }
+  table.week { min-width: 0; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
 </style>
 </head>
 <body>
@@ -291,6 +334,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     <div class="top-row">
       <div class="brand"><b>Cadence</b><span>教員手帳</span></div>
       <div class="spacer"></div>
+      <button class="btn small" id="searchBtn" aria-label="さがす">🔍 さがす</button>
       <button class="btn small" id="photoBtn" hidden>📷 写真から追加</button>
       <span class="pill wait" id="syncPill"><i></i><span id="syncText">読み込み中…</span></span>
     </div>
@@ -305,12 +349,13 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
 </div>
 
 <main class="wrap" id="main">
-  <section class="view" id="v-day"></section>
-  <section class="view" id="v-month" hidden></section>
-  <section class="view" id="v-week" hidden></section>
-  <section class="view" id="v-tasks" hidden></section>
-  <section class="view" id="v-settings" hidden></section>
+  <section class="view" id="v-day" role="tabpanel" aria-labelledby="tab-day"></section>
+  <section class="view" id="v-month" role="tabpanel" aria-labelledby="tab-month" hidden></section>
+  <section class="view" id="v-week" role="tabpanel" aria-labelledby="tab-week" hidden></section>
+  <section class="view" id="v-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden></section>
+  <section class="view" id="v-settings" role="tabpanel" aria-labelledby="tab-settings" hidden></section>
 </main>
+<div class="toast-box" id="toastBox" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -322,9 +367,10 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
+  var APP_VERSION = 'v11';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
-    '自立活動', '遊びの指導', '特別活動', 'リズム', '制作', '課題', '体操', 'わっしょいタイム', 'なかよし会',
-    '委員会', 'プール', 'クラブ', '掃除・帰りの会'];
+    '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
+    '掃除・帰りの会'];
   var DEF_CATS = [
     { id: 'gk', name: '学校行事', color: '#c23b4a', gyoji: true },
     { id: 'gb', name: '学部・学級行事', color: '#d9762b', gyoji: true },
@@ -347,12 +393,13 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       lunchAfter: 4,
       times: [],
       subjects: DEF_SUBJECTS.slice(),
+      // はじめて使う人向けの例。使う人が「基本の時間割」で書きかえる（保存ずみの設定には影響しない）
       weekly: {
-        1: ['', 'リズム', '', '', '体操', '掃除・帰りの会'],
-        2: ['', 'わっしょいタイム', '', '', '体操', '掃除・帰りの会'],
-        3: ['', '', '', '', '体操', '掃除・帰りの会'],
-        4: ['', 'リズム', '', '', '体操', '掃除・帰りの会'],
-        5: ['', '', 'わっしょいタイム', '', '体操', '掃除・帰りの会']
+        1: ['朝の会', '', '', '', '', '掃除・帰りの会'],
+        2: ['朝の会', '', '', '', '', '掃除・帰りの会'],
+        3: ['朝の会', '', '', '', '', '掃除・帰りの会'],
+        4: ['朝の会', '', '', '', '', '掃除・帰りの会'],
+        5: ['朝の会', '', '', '', '', '掃除・帰りの会']
       },
       cats: DEF_CATS.map(function (c) { return Object.assign({}, c); }),
       taskCats: DEF_TASK_CATS.slice(),
@@ -455,13 +502,16 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 
+  // 下に出るお知らせ。undo を渡すと「元にもどす」ボタンがつく（少し長めに出す）
   var toastTimer;
-  function toast(msg) {
-    var old = document.querySelector('.toast'); if (old) old.remove();
-    var t = h('div', { class: 'toast', role: 'status', text: msg });
-    document.body.appendChild(t);
+  function toast(msg, undo) {
+    var box = document.getElementById('toastBox');
+    box.innerHTML = '';
+    var t = h('div', { class: 'toast' }, h('span', null, msg),
+      undo ? h('button', { type: 'button', onclick: function () { clearTimeout(toastTimer); box.innerHTML = ''; undo(); } }, '元にもどす') : null);
+    box.appendChild(t);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.remove(); }, 2600);
+    toastTimer = setTimeout(function () { box.innerHTML = ''; }, undo ? 7000 : 2600);
   }
 
   // 2回押すと実行するボタン（確認ダイアログの代わり）
@@ -565,6 +615,8 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       }
     }
     setSync('', reason || 'この端末に保存');
+    // ブラウザが勝手にデータを消さないようにお願いする（できない端末では何もしない）
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e) { }
     renderAll();
   }
 
@@ -697,6 +749,9 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   function periodTime(i) { var t = S.settings.times[i]; return t && (t.s || t.e) ? (t.s || '') + '–' + (t.e || '') : ''; }
 
   // ================= 画面の状態 =================
+  // 印刷は claude.ai の中では使えないことがあるので、ブラウザで開いたときだけボタンを出す
+  var CAN_PRINT = !(window.claude && window.claude.use) && typeof window.print === 'function';
+  function printBtn() { return CAN_PRINT ? h('button', { class: 'btn small', onclick: function () { window.print(); } }, '🖨 印刷') : null; }
   var UI = { view: 'day', sel: todayS(), my: null, weekMode: 'week', taskFilter: 'open', taskCat: '' };
   (function () {
     var raw = lsGet(UI_KEY);
@@ -706,8 +761,17 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   })();
   function saveUI() { lsSet(UI_KEY, JSON.stringify({ view: UI.view, weekMode: UI.weekMode, taskFilter: UI.taskFilter })); }
 
+  var TAB_ORDER = ['day', 'month', 'week', 'tasks', 'settings'];
   document.querySelectorAll('.tab').forEach(function (b) {
+    b.setAttribute('aria-controls', 'v-' + b.dataset.view);
     b.addEventListener('click', function () { go(b.dataset.view); });
+    b.addEventListener('keydown', function (e) { // ← → でタブを移る
+      var i = TAB_ORDER.indexOf(b.dataset.view), n = TAB_ORDER.length, j = -1;
+      if (e.key === 'ArrowRight') j = (i + 1) % n; else if (e.key === 'ArrowLeft') j = (i + n - 1) % n;
+      else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = n - 1;
+      if (j < 0) return;
+      e.preventDefault(); go(TAB_ORDER[j]); document.getElementById('tab-' + TAB_ORDER[j]).focus();
+    });
   });
   function go(view, date) {
     UI.view = view;
@@ -736,6 +800,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     ['day', 'month', 'week', 'tasks', 'settings'].forEach(function (v) {
       document.getElementById('v-' + v).hidden = v !== UI.view;
       document.getElementById('tab-' + v).setAttribute('aria-selected', String(v === UI.view));
+      document.getElementById('tab-' + v).tabIndex = v === UI.view ? 0 : -1;
     });
     var fn = { day: renderDay, month: renderMonth, week: renderWeek, tasks: renderTasks, settings: renderSettings }[UI.view];
     fn(document.getElementById('v-' + UI.view));
@@ -746,6 +811,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     var date = UI.sel, isToday = date === todayS();
     root.innerHTML = '';
     var hol = holName(date);
+    var nb = noticeBanner(); if (nb) root.appendChild(nb);
     root.appendChild(h('div', { class: 'date-head' },
       h('button', { class: 'btn icon', 'aria-label': '前の日', onclick: function () { UI.sel = addDays(date, -1); renderAll(); } }, '‹'),
       h('h1', { class: 'num' }, fmtLong(date)),
@@ -875,6 +941,31 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       any ? up : h('div', { class: 'empty' }, '7日以内の予定・期限はありません')));
   }
 
+  // はじめての人への案内と、この端末に保存しているときのバックアップのおすすめ
+  var DAY_MS = 86400000;
+  function hasAnyData() { return Object.keys(S.events).length + Object.keys(S.tasks).length + Object.keys(S.days).length > 0; }
+  function noticeBanner() {
+    if (mode !== 'local') return null;
+    var now = Date.now();
+    if (!hasAnyData()) {
+      if (lsGet('cadence.welcomed')) return null;
+      return h('div', { class: 'banner welcome' },
+        h('div', { class: 'msg' }, h('b', null, 'ようこそ！ はじめに3つだけ設定しましょう'),
+          h('ol', null, h('li', null, '「設定」で校時の数と時刻'), h('li', null, '「時間割」→「基本の時間割」で曜日ごとの時間割'), h('li', null, '「設定」で児童の呼び名（実名でなく、イニシャルなどで）'))),
+        h('button', { class: 'btn primary small', onclick: function () { lsSet('cadence.welcomed', '1'); go('settings'); } }, '設定をひらく'),
+        h('button', { class: 'btn small', onclick: function () { lsSet('cadence.welcomed', '1'); renderAll(); } }, 'とじる'));
+    }
+    var base = Math.max(+lsGet('cadence.lastExport') || 0, +lsGet('cadence.backupSnooze') || 0);
+    if (!base) { lsSet('cadence.backupSnooze', String(now)); return null; } // 使いはじめてすぐは出さない
+    if (now - base < 14 * DAY_MS) return null;
+    var last = +lsGet('cadence.lastExport') || 0;
+    return h('div', { class: 'banner warn' },
+      h('div', { class: 'msg' }, h('b', null, 'バックアップをおすすめします。'), 'データはこの端末のブラウザの中だけにあります。ブラウザのデータを消すと、なくなることがあります。',
+        last ? '（前回：' + fmtShort(ds(new Date(last))) + '）' : ''),
+      h('button', { class: 'btn primary small', onclick: exportData }, 'いま書き出す'),
+      h('button', { class: 'btn small', onclick: function () { lsSet('cadence.backupSnooze', String(now)); renderAll(); } }, 'あとで'));
+  }
+
   function evItem(e) {
     var span = e.end && e.end > e.date ? fmtShort(e.date) + '〜' + fmtShort(e.end) : '';
     return h('li', null, h('button', { class: 'ev', onclick: function () { openEvent(e); } },
@@ -897,6 +988,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       h('div', { class: 'spacer' }),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'optWeekend', checked: wk, onchange: function (e) { S.settings.showWeekend = e.target.checked; persist('settings'); renderAll(); } }), '土日'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'optCalTT', checked: S.settings.calTT, onchange: function (e) { S.settings.calTT = e.target.checked; persist('settings'); renderAll(); } }), '時間割'),
+      printBtn(),
       h('button', { class: 'btn primary small', onclick: function () { openEvent(null, ds(new Date(y, m, 1)) > todayS() || ds(new Date(y, m + 1, 0)) < todayS() ? ds(new Date(y, m, 1)) : todayS()); } }, '＋ 予定・行事')
     ));
 
@@ -993,6 +1085,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       base ? null : h('h1', { class: 'num', style: 'font-size:18px' }, fmtShort(days[0]) + ' 〜 ' + fmtShort(days[4])),
       base ? null : h('button', { class: 'btn icon', 'aria-label': '次の週', onclick: function () { UI.sel = addDays(mon, 7); renderAll(); } }, '›'),
       base ? null : h('button', { class: 'btn small', onclick: function () { UI.sel = todayS(); renderAll(); } }, '今週'),
+      printBtn(),
       !base && SAMPLE ? h('div', { class: 'spacer' }) : null,
       !base && SAMPLE ? h('button', { class: 'btn primary small', onclick: function () { openTeian(days); } }, '💡 活動を提案') : null
     ));
@@ -1161,8 +1254,12 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     if (UI.taskFilter !== 'open') {
       var doneN = tasksArr().filter(function (t) { return t.done; }).length;
       if (doneN) box.appendChild(h('div', { style: 'margin-top:14px' }, confirmBtn('完了したやることをまとめて消す（' + doneN + '件）', 'もう一度押すと消します', function () {
-        tasksArr().filter(function (t) { return t.done; }).forEach(function (t) { delete S.tasks[t.id]; persist('tk:' + t.id); });
-        renderAll(); toast('完了したやることを消しました');
+        var gone = tasksArr().filter(function (t) { return t.done; });
+        gone.forEach(function (t) { delete S.tasks[t.id]; persist('tk:' + t.id); });
+        renderAll();
+        toast('完了したやることを' + gone.length + '件消しました', function () {
+          gone.forEach(function (t) { S.tasks[t.id] = t; persist('tk:' + t.id); }); renderAll();
+        });
       })));
     }
     if (!shown) box.appendChild(h('div', { class: 'empty' }, UI.taskFilter === 'done' ? '完了したやることはまだありません' : 'やることはありません。上の欄から追加できます。'));
@@ -1184,7 +1281,10 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       h('label', { class: 'f' }, h('span', null, 'メモ'), note),
       h('label', { class: 'check' }, done, '完了'),
       h('div', { class: 'acts' },
-        confirmBtn('削除', 'もう一度押すと削除', function () { delete S.tasks[t.id]; persist('tk:' + t.id); close(); renderAll(); toast('削除しました'); }),
+        confirmBtn('削除', 'もう一度押すと削除', function () {
+          var old = S.tasks[t.id]; delete S.tasks[t.id]; persist('tk:' + t.id); close(); renderAll();
+          toast('やることを削除しました', function () { S.tasks[old.id] = old; persist('tk:' + old.id); renderAll(); });
+        }),
         h('div', { class: 'spacer' }),
         h('button', { class: 'btn', onclick: function () { close(); } }, 'キャンセル'),
         h('button', { class: 'btn primary', onclick: function () {
@@ -1197,9 +1297,12 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   }
 
   // ================= 予定・行事の追加/編集 =================
-  function openEvent(ev, date) {
+  // ev：編集する予定（null なら新しく）。copyFrom：コピーして新しく作るときの元（保存を押すまで追加しない）
+  function openEvent(ev, date, copyFrom) {
     var isNew = !ev;
-    ev = ev || { id: uid(), title: '', cat: S.settings.cats[0] ? S.settings.cats[0].id : 'ot', date: date || UI.sel, end: '', time: '', timeEnd: '', place: '', note: '', color: '' };
+    if (copyFrom) ev = null;
+    ev = ev || Object.assign({ id: uid(), title: '', cat: S.settings.cats[0] ? S.settings.cats[0].id : 'ot', date: date || UI.sel, end: '', time: '', timeEnd: '', place: '', note: '', color: '' },
+      copyFrom ? { title: copyFrom.title, cat: copyFrom.cat, date: copyFrom.date, end: copyFrom.end, time: copyFrom.time, timeEnd: copyFrom.timeEnd, place: copyFrom.place, note: copyFrom.note, color: copyFrom.color } : null);
     var cat = h('select', { id: 'evCat' }, S.settings.cats.map(function (c) { return h('option', { value: c.id, selected: c.id === ev.cat }, c.name + (c.gyoji ? '（行事）' : '')); }));
     var title = h('input', { type: 'text', id: 'evTitle', maxlength: '120', value: ev.title, placeholder: '例：運動会、職員会議、ケース会議' });
     var d1 = h('input', { type: 'date', id: 'evDate', value: ev.date });
@@ -1213,7 +1316,8 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       var c = catOf(cat.value);
       if (!title.value.trim() || title.value === lastAuto) { title.value = c.gyoji ? '' : c.name; lastAuto = title.value; }
     });
-    var close = openSheet(isNew ? '予定・行事を追加' : '予定・行事を編集', [
+    var close = openSheet(copyFrom ? '予定・行事をコピーして追加' : isNew ? '予定・行事を追加' : '予定・行事を編集', [
+      copyFrom ? h('div', { class: 'note' }, '日付などを変えて「保存」を押すと、新しい予定として追加します。') : null,
       h('label', { class: 'f' }, h('span', null, '種類'), cat),
       h('label', { class: 'f' }, h('span', null, '名前'), title),
       h('div', { class: 'row2' }, h('label', { class: 'f' }, h('span', null, '日付'), d1), h('label', { class: 'f' }, h('span', null, '終わりの日（数日続くとき）'), d2)),
@@ -1221,10 +1325,11 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       h('label', { class: 'f' }, h('span', null, '場所'), place),
       h('label', { class: 'f' }, h('span', null, 'メモ'), note),
       h('div', { class: 'acts' },
-        isNew ? null : confirmBtn('削除', 'もう一度押すと削除', function () { delete S.events[ev.id]; persist('ev:' + ev.id); close(); renderAll(); toast('削除しました'); }),
-        isNew ? null : h('button', { class: 'btn', onclick: function () {
-          var id = uid(); S.events[id] = Object.assign({}, ev, { id: id }); persist('ev:' + id); close(); openEvent(S.events[id]); toast('コピーしました。日付を変えて保存してください');
-        } }, 'コピー'),
+        isNew ? null : confirmBtn('削除', 'もう一度押すと削除', function () {
+          var old = S.events[ev.id]; delete S.events[ev.id]; persist('ev:' + ev.id); close(); renderAll();
+          if (old) toast('予定を削除しました', function () { S.events[old.id] = old; persist('ev:' + old.id); renderAll(); });
+        }),
+        isNew ? null : h('button', { class: 'btn', onclick: function () { close(); openEvent(null, null, ev); } }, 'コピー'),
         h('div', { class: 'spacer' }),
         h('button', { class: 'btn', onclick: function () { close(); } }, 'キャンセル'),
         h('button', { class: 'btn primary', onclick: function () {
@@ -1235,24 +1340,116 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
           persist('ev:' + ev.id); close(); renderAll(); toast('保存しました');
         } }, '保存'))
     ]);
-    if (isNew) setTimeout(function () { title.focus(); }, 60);
+    if (isNew && !copyFrom) setTimeout(function () { title.focus(); }, 60);
+    else if (copyFrom) setTimeout(function () { d1.focus(); }, 60);
   }
 
   // ================= シート（モーダル） =================
+  var sheetsOpen = 0;
   function openSheet(title, body) {
     var ov = h('div', { class: 'overlay' });
-    var sh = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h3', null, title), body);
+    var sh = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, h('h3', null, title), body);
     ov.appendChild(sh);
+    var back = document.activeElement, closed = false;
     function close() {
+      if (closed) return; closed = true;
       ov.remove(); document.removeEventListener('keydown', onKey);
+      if (--sheetsOpen <= 0) { sheetsOpen = 0; document.body.style.overflow = ''; }
       if (pendingRender) { pendingRender = false; renderAll(); }
+      if (back && document.body.contains(back) && back.focus) back.focus();
     }
-    function onKey(e) { if (e.key === 'Escape') close(); }
+    function focusables() {
+      return Array.prototype.filter.call(sh.querySelectorAll('button, input, select, textarea, [href]'), function (el) {
+        return !el.disabled && !el.hidden && el.type !== 'hidden' && el.offsetParent !== null;
+      });
+    }
+    function onKey(e) {
+      var all = document.querySelectorAll('.overlay'); if (ov !== all[all.length - 1]) return; // 重なっているときは一番上だけ
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Tab') { // シートの外にフォーカスが出ないように
+        var f = focusables(); if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    }
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) close(); });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(ov);
+    sheetsOpen++; document.body.style.overflow = 'hidden';
+    setTimeout(function () { if (!sh.contains(document.activeElement)) sh.focus(); }, 0);
     return close;
   }
+
+  // ================= さがす =================
+  // 大文字小文字・全角半角・カタカナひらがなのちがいを気にせずさがす
+  function fold(s) {
+    s = String(s || '');
+    if (s.normalize) s = s.normalize('NFKC');
+    return s.toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+  }
+  function searchAll(q) {
+    var f = fold(q.trim()); if (!f) return [];
+    var words = f.split(/\s+/).filter(Boolean);
+    function hit(text) { var t = fold(text); return words.every(function (w) { return t.indexOf(w) >= 0; }); }
+    function excerpt(text) {
+      var t = String(text || ''), i = fold(t).indexOf(words[0]);
+      if (t.length <= 60) return t;
+      var a = Math.max(0, i - 20); return (a ? '…' : '') + t.slice(a, a + 60) + (a + 60 < t.length ? '…' : '');
+    }
+    var out = [];
+    Object.keys(S.events).forEach(function (k) {
+      var e = S.events[k]; if (!e) return;
+      if (hit([e.title, e.place, e.note, catOf(e.cat).name].join(' '))) out.push({ kind: 'ev', date: e.date, title: e.title, sub: [catOf(e.cat).name, e.place, e.note].filter(Boolean).join('・'), item: e });
+    });
+    Object.keys(S.tasks).forEach(function (k) {
+      var t = S.tasks[k]; if (!t) return;
+      if (hit([t.title, t.note, t.cat].join(' '))) out.push({ kind: 'tk', date: t.due || '', title: (t.done ? '✓ ' : '☑ ') + t.title, sub: ['やること', t.cat, t.done ? '完了' : '', t.note].filter(Boolean).join('・'), item: t });
+    });
+    Object.keys(S.days).forEach(function (k) {
+      var d = S.days[k]; if (!d) return;
+      if (d.memo && hit(d.memo)) out.push({ kind: 'day', date: k, title: '📝 ' + excerpt(d.memo), sub: 'その日のメモ' });
+      (d.kids || []).forEach(function (m, i) {
+        if (m && hit(m)) out.push({ kind: 'day', date: k, title: '👤 ' + excerpt(m), sub: (S.settings.kids[i] || '児童' + (i + 1)) + 'のメモ' });
+      });
+    });
+    var today = todayS();
+    out.sort(function (a, b) { // これからのもの（近い順）→ 期限なし → 過ぎたもの（新しい順）
+      function rank(x) { return !x.date ? 1 : x.date >= today ? 0 : 2; }
+      var ra = rank(a), rb = rank(b); if (ra !== rb) return ra - rb;
+      return ra === 2 ? b.date.localeCompare(a.date) : (a.date || '').localeCompare(b.date || '');
+    });
+    return out;
+  }
+  function openSearch() {
+    var inp = h('input', { type: 'search', id: 'searchQ', maxlength: '60', placeholder: 'ことばを入れる（例：運動会、提出、通院）', autocomplete: 'off' });
+    var res = h('div', { 'aria-live': 'polite' });
+    var close, t;
+    function draw() {
+      var q = inp.value, list = searchAll(q);
+      res.innerHTML = '';
+      if (!q.trim()) { res.appendChild(h('div', { class: 'empty' }, '予定・行事、やること、日のメモ、児童ごとのメモからさがします。')); return; }
+      if (!list.length) { res.appendChild(h('div', { class: 'empty' }, '見つかりませんでした')); return; }
+      var MAX = 80;
+      res.appendChild(h('div', { class: 'sub', style: 'margin-bottom:6px' }, list.length + '件' + (list.length > MAX ? '（はじめの' + MAX + '件）' : '')));
+      res.appendChild(h('ul', { class: 'search-res' }, list.slice(0, MAX).map(function (r) {
+        return h('li', null, h('button', { class: 'ev', onclick: function () {
+          close();
+          if (r.kind === 'ev') openEvent(r.item);
+          else if (r.kind === 'tk') openTask(r.item);
+          else go('day', r.date);
+        } }, h('span', { class: 't' }, r.date ? fmtShort(r.date) : '期限なし'),
+          h('span', { class: 'body' }, h('span', { class: 'title' }, r.title), r.sub ? h('span', { class: 'meta' }, r.sub) : null)));
+      })));
+    }
+    inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(draw, 120); });
+    close = openSheet('さがす', [inp, res, h('div', { class: 'acts' }, h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: function () { close(); } }, '閉じる'))]);
+    draw();
+    setTimeout(function () { inp.focus(); }, 60);
+  }
+  document.getElementById('searchBtn').addEventListener('click', openSearch);
+  document.addEventListener('keydown', function (e) { // Ctrl/⌘ + K でさがす
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') && !document.querySelector('.overlay')) { e.preventDefault(); openSearch(); }
+  });
 
   // ================= 設定 =================
   function renderSettings(root) {
@@ -1295,10 +1492,26 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       h('div', { class: 'sub' }, '時間割でえらぶ授業・活動の名前です。1行に1つ書きます。'), subj));
 
     // 児童
-    var kids = h('textarea', { id: 'setKids', rows: '4', value: st.kids.join('\n') });
-    kids.addEventListener('input', function () { st.kids = lines(kids.value); persist('settings', 800); });
-    colA.appendChild(h('div', { class: 'card' }, h('h2', null, '児童ごとのメモ'),
-      h('div', { class: 'sub' }, '呼び名を1行に1人書きます（例：Aさん）。空にするとこの欄は出ません。'), kids,
+    var kidRows = h('div', { class: 'kid-edit' });
+    st.kids.forEach(function (name, i) {
+      var inp = h('input', { type: 'text', id: 'kidName' + i, maxlength: '20', value: name, 'aria-label': (i + 1) + '人目の呼び名' });
+      inp.addEventListener('input', function () { if (inp.value.trim()) { st.kids[i] = inp.value.trim(); persist('settings', 800); } });
+      inp.addEventListener('change', function () { if (!inp.value.trim()) inp.value = st.kids[i]; });
+      kidRows.appendChild(h('div', { class: 'r' }, inp,
+        h('button', { class: 'btn icon', 'aria-label': '上へ', disabled: i === 0, onclick: function () { moveKid(i, i - 1); } }, '↑'),
+        h('button', { class: 'btn icon', 'aria-label': '下へ', disabled: i === st.kids.length - 1, onclick: function () { moveKid(i, i + 1); } }, '↓'),
+        confirmBtn('消す', 'もう一度で消す', function () { removeKid(i); }, 'danger small')));
+    });
+    var newKid = h('input', { type: 'text', id: 'kidNew', maxlength: '20', placeholder: '呼び名（例：Dさん）' });
+    function addKid() {
+      var v = newKid.value.trim(); if (!v) { newKid.focus(); return; }
+      if (st.kids.indexOf(v) >= 0) { toast('同じ呼び名がもうあります'); return; }
+      st.kids.push(v); persist('settings'); newKid.value = ''; newKid.blur(); renderAll(); toast(v + 'を追加しました');
+    }
+    newKid.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addKid(); } });
+    colA.appendChild(h('div', { class: 'card' }, h('h2', null, '児童の呼び名'),
+      h('div', { class: 'sub' }, '出欠と「児童ごとのメモ」に使います。だれもいなければ、この欄は出ません。並べかえたり消したりしても、これまでの出欠・メモはその子についたままです（消した子の記録は消えます）。'),
+      kidRows, h('div', { class: 'quick', style: 'margin-top:0' }, newKid, h('button', { class: 'btn primary', onclick: addKid }, '追加')),
       h('div', { class: 'note' }, mode === 'db' ? 'データは、このアプリを共有した先生（編集できる人）だけが見られる場所に保存されます。それでも、実名ではなくイニシャルや呼び名で書くのがおすすめです。' : 'データはこの端末のブラウザの中だけに保存されます。実名ではなくイニシャルや呼び名で書くのがおすすめです。')));
 
     // 提案に使う学級の様子
@@ -1353,9 +1566,60 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
         h('button', { class: 'btn', onclick: exportData }, 'ファイルに書き出す'),
         h('button', { class: 'btn', onclick: function () { file.click(); } }, 'ファイルから読み込む'),
         h('button', { class: 'btn', onclick: openPasteSheet }, '貼り付けて読み込む'), file),
-      h('div', { class: 'sub' }, '前の版（Cadence）で書き出したファイルも読み込めます。読み込むと、同じ予定は上書きし、ない予定は追加します。')));
+      h('div', { class: 'sub' }, '前の版（Cadence）で書き出したファイルも読み込めます。読み込むと、同じ予定は上書きし、ない予定は追加します。'),
+      mode === 'local' ? h('div', { class: 'sub' }, '前回の書き出し：' + (+lsGet('cadence.lastExport') ? fmtLong(ds(new Date(+lsGet('cadence.lastExport')))) : 'まだありません')) : null));
+
+    // このアプリについて
+    colB.appendChild(h('div', { class: 'card about' }, h('h2', null, 'このアプリについて'),
+      h('dl', null,
+        h('dt', null, '版'), h('dd', { class: 'num' }, 'Cadence 教員手帳 ' + APP_VERSION),
+        h('dt', null, '保存場所'), h('dd', null, mode === 'db' ? 'claude.ai のクラウド（共有した先生だけ）' : 'この端末のブラウザの中'),
+        h('dt', null, '外への送信'), h('dd', null, mode === 'db'
+          ? '「写真から追加」「活動を提案」を使ったときだけ、その内容を Claude に送ります。出欠・児童のメモ・日のメモは送りません。'
+          : '入力した内容は、どこにも送りません（文字の形＝フォントだけ、インターネットから読みこみます）。'),
+        h('dt', null, 'べんりな操作'), h('dd', null, '🔍 さがす（パソコンでは Ctrl＋K / ⌘＋K）。消したものは、すぐ下に出る「元にもどす」でもどせます。'))));
   }
   function lines(s) { return s.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+
+  // 出欠・児童メモは呼び名の「並び順」で持っているので、並べかえ・削除のときは全部の日をいっしょに直す
+  function rewriteKidArrays(fn) {
+    var keys = ['settings'];
+    Object.keys(S.days).forEach(function (k) {
+      var d = S.days[k]; if (!d) return;
+      var hasAtt = Array.isArray(d.att) && d.att.length, hasKids = Array.isArray(d.kids) && d.kids.length;
+      if (!hasAtt && !hasKids) return;
+      if (hasAtt) d.att = fn(d.att.slice(), null);
+      if (hasKids) d.kids = fn(d.kids.slice(), '');
+      keys.push('day:' + k);
+    });
+    return keys;
+  }
+  function snapshotKids() {
+    var days = {};
+    Object.keys(S.days).forEach(function (k) { var d = S.days[k]; if (d && ((d.att || []).length || (d.kids || []).length)) days[k] = JSON.parse(JSON.stringify(d)); });
+    return { kids: S.settings.kids.slice(), days: days };
+  }
+  function restoreKids(snap) {
+    S.settings.kids = snap.kids.slice();
+    var keys = ['settings'];
+    Object.keys(snap.days).forEach(function (k) { S.days[k] = snap.days[k]; keys.push('day:' + k); });
+    sendKeys(keys, 'もとにもどしました');
+  }
+  function moveKid(i, j) {
+    var n = S.settings.kids.length; if (j < 0 || j >= n) return;
+    var kids = S.settings.kids, t = kids[i]; kids[i] = kids[j]; kids[j] = t;
+    var keys = rewriteKidArrays(function (a, blank) {
+      while (a.length < n) a.push(blank);
+      var x = a[i]; a[i] = a[j]; a[j] = x; return a;
+    });
+    sendKeys(keys, '並びを変えました');
+  }
+  function removeKid(i) {
+    var snap = snapshotKids(), name = S.settings.kids[i];
+    S.settings.kids.splice(i, 1);
+    var keys = rewriteKidArrays(function (a) { if (a.length > i) a.splice(i, 1); return a; });
+    sendKeys(keys, name + 'を消しました', function () { restoreKids(snap); });
+  }
 
   function exportJSON() {
     return JSON.stringify({
@@ -1369,9 +1633,11 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     var name = 'cadence-backup-' + todayS() + '.json', data = exportJSON();
     var viaClaude = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
     viaClaude.then(function (dl) {
-      if (dl) return dl.save({ filename: name, data: data }).then(function () { toast('書き出しました'); }, function (e) { if (!e || e.code !== 'declined') toast('書き出せませんでした'); });
-      var a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: name });
-      document.body.appendChild(a); a.click(); a.remove(); toast('書き出しました');
+      function done() { lsSet('cadence.lastExport', String(Date.now())); toast('書き出しました'); if (UI.view === 'day' || UI.view === 'settings') renderAll(); }
+      if (dl) return dl.save({ filename: name, data: data }).then(done, function (e) { if (!e || e.code !== 'declined') toast('書き出せませんでした'); });
+      var url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      var a = h('a', { href: url, download: name });
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000); done();
     });
   }
   function importFile(f) {
@@ -1459,10 +1725,10 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     sendKeys(keys, '予定 ' + nEv + '件・時間割 ' + nDay + '日・出欠 ' + nAtt + '件を入れました');
   }
 
-  function sendKeys(keys, doneMsg) {
+  function sendKeys(keys, doneMsg, undo) {
     doneMsg = doneMsg || '読み込みました（' + keys.length + '件）';
     renderAll();
-    if (mode !== 'db') { saveLocalNow(); toast(doneMsg); return; }
+    if (mode !== 'db') { saveLocalNow(); toast(doneMsg, undo); return; }
     // 送り終わるまで、届いた最新データで上書きされないように印をつけておく
     keys.forEach(function (k) { dirty[k] = true; });
     var i = 0, done = 0, failed = 0, running = 0, total = keys.length;
@@ -1475,7 +1741,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     function finish() {
       if (finished) return; finished = true;
       if (failed) { setSync('bad', failed + '件 保存できませんでした'); toast(failed + '件 保存できませんでした。通信のよい所で、もう一度読み込んでください（二重には入りません）'); }
-      else { setSync('ok', '共有中・自動保存'); toast(doneMsg); }
+      else { setSync('ok', '共有中・自動保存'); toast(doneMsg, undo); }
       scheduleRender();
     }
     function pumpOne() {
@@ -2055,6 +2321,10 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     }).catch(function () { startLocal(); });
   } else {
     startLocal();
+    // ホーム画面に追加したときに、電波がなくても開けるようにする（https か localhost のときだけ）
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });
+    }
   }
 
   // 日付が変わったら「きょう」を更新

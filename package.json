@@ -1,10 +1,13 @@
 {
-  "name": "calendar-task-app",
-  "version": "1.0.0",
-  "description": "予定表とタスク管理ができるローカルWebアプリ",
+  "name": "cadence-teacher-planner",
+  "version": "11.0.0",
+  "private": true,
+  "description": "Cadence 教員手帳：予定・時間割・やること・メモ・出欠を1つにまとめた先生用の手帳アプリ",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/smoke.js",
+    "build:artifact": "python3 tools/build_artifact.py"
   },
   "dependencies": {
     "express": "^4.19.2"
