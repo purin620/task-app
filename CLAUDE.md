@@ -69,6 +69,8 @@ README.md                   # 利用者・開発者向けの説明（v11 で書�
 3. 末尾の `</body>` `</html>` を消す
 
 つまり Artifact 版は `<title>…` で始まり `</script>` で終わる。Artifact サーバーが外側の `<html><head><body>` を付ける。
+- 保存されている Artifact の中身は、1行目にサーバーが付けた `<!doctype html><html><head>…</head><body>` の行、最後に `</body></html>` がある形（2026-12-09 確認）。v11 はこの形にそろえて（1行目のラッパー＋ビルド結果＋`</body></html>`）`publish_files` で出した。
+- `index.html` の `<title>` の次に `<meta name="claude:search">`（Artifact の検索用の説明）がある。名前など個人の情報は書かない。
 
 この手順は `tools/build_artifact.py` にしてある（`python3 tools/build_artifact.py [出力先]`）。
 
@@ -321,7 +323,7 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 | v8 | 2026-11-20 | 81a29a4 | partial 形式の読み込み |
 | v9 | 2026-11-20 | eece9a3 | 「貼り付けて読み込む」 |
 | v10 | 2026-11-20 | 4774572 | 読み込み時に未送信の分がスナップショットで消える不具合を修正（`sendKeys` で全件 dirty） |
-| v11 | 2026-12-09 | （ブランチ `claude/friendly-allen-e1c7af`） | 製品品質の改善：さがす、元にもどす、くり返しの予定・やること、スワイプ移動、呼び名の並べかえ（記録がずれない）、印刷、オフライン、バックアップの案内、はじめにの案内、アクセシビリティ、既定の時間割を汎用に、README・ビルドスクリプト・テスト |
+| v11 | 2026-12-09 | 2a6fc08・f5be983 | 製品品質の改善：さがす、元にもどす、くり返しの予定・やること、スワイプ移動、呼び名の並べかえ（記録がずれない）、印刷、オフライン、バックアップの案内、はじめにの案内、アクセシビリティ、既定の時間割を汎用に、README・ビルドスクリプト・テスト |
 
 データ作業（コード変更なし）：
 - 2026-11-20：R8予定表（Excel、月ごとシート、9行ブロック、赤字＝昨年度）から黒字だけ抽出 → DB に直接書き込み（events `r8e001`〜`r8e099`、days 157件、att 41件うち予定4件）
@@ -330,7 +332,7 @@ shared/cadence/days/{date}     ← Day（doc id = 'YYYY-MM-DD'）
 ## 10. 未完了・気づいたこと
 
 - **入学説明会**：12月学部会メモにあったが日付不明のため未登録。日付がわかったら events に追加（id 例 `gb12e09`、種類は学校行事 `gk` か学部・学級行事 `gb` をユーザーに確認）。
-- v11 は Artifact にはまだ出していない（ユーザーの確認待ち）。出すときは `npm run build:artifact` → publish_version。
+- v11 は 2026-12-09 に main と Artifact（version `1796823794-8818`）の両方に反映済み。プロジェクトファイル（`/mnt/project-files/教員手帳アプリ/`）の控えは、この環境からは更新できていない。
 - 販売するなら：ライセンス、利用規約・プライバシーポリシー、端末をまたぐ同期（GitHub 版は端末ごと）、「写真から追加」「活動を提案」は claude.ai の中でしか動かない点、`teianPrompt` に「岩手県」「重複障害学級」が書きこまれている点を決める必要がある。
 - `openTeianReview` の `toMemo` チェックはあるが、提案の `note` はメモに入らない（仕様どおりか未確認）。
 - テスト：`npm test`（tests/smoke.js。GitHub 版モードで、やること・予定・コピー・さがす・呼び名の並べかえと削除・元にもどす・各画面・スマホ幅を確かめる）。DB・sample 機能は claude.ai 上の Artifact でしか確かめられない。
