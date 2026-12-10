@@ -369,7 +369,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11';
+  var APP_VERSION = 'v11.1';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -646,6 +646,8 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     setSync('wait', '読み込み中…');
     (isOwner ? migratePrivate(db, userId) : Promise.resolve()).then(function () { subscribeAll(canWrite); });
   }
+  // 届いたデータは書きかえられないことがあるので、ふつうのオブジェクトに写してから使う
+  function plain(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
   function subscribeAll(canWrite) {
     var got = { root: false, events: false, tasks: false, days: false };
     var loadTimer = setTimeout(function () { setSync('bad', 'つながりにくい（あとで同期）'); }, 10000);
@@ -663,14 +665,14 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       setSync('bad', e && e.code === 'revoked' ? '保存できません' : 'つながりにくい');
     }
     ROOT.onSnapshot(function (snap) {
-      var data = snap.exists ? snap.data() : null;
+      var data = snap.exists ? plain(snap.data()) : null;
       if (!dirty.settings) S.settings = normSettings(data && data.settings);
       arrived('root', snap);
     }, onErr);
     [['events', 'ev'], ['tasks', 'tk'], ['days', 'day']].forEach(function (pair) {
       ROOT.collection(pair[0]).onSnapshot(function (snap) {
         var map = {};
-        snap.docs.forEach(function (d) { var v = d.data(); if (v) map[d.id] = v; });
+        snap.docs.forEach(function (d) { var v = plain(d.data()); if (v) map[d.id] = v; });
         var target = pair[0];
         Object.keys(dirty).forEach(function (k) {
           var pre = pair[1] + ':';

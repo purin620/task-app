@@ -1,6 +1,6 @@
 // Cadence 教員手帳：電波がなくても開けるようにするための仕組み（GitHub Pages 版だけで使う）
 // アプリを更新したら VERSION を変える。古い保存分は自動で消える。
-var VERSION = 'cadence-v11';
+var VERSION = 'cadence-v11.1';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', function (e) {
