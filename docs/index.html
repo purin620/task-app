@@ -190,6 +190,11 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 .cal .wd { text-align: center; font-size: 12px; color: var(--muted); font-weight: 700; padding: 4px 0; }
 .cal .wd.sun { color: var(--gyoji); }
 .cal .wd.sat { color: var(--sat); }
+/* 曜日ごとにうすく色分け（月＝赤・火＝だいだい・水＝青・木＝緑・金＝黄）。rgba なのでダークでも使える */
+.w1 { --wt: rgba(230, 90, 110, .10); } .w2 { --wt: rgba(240, 140, 50, .11); } .w3 { --wt: rgba(60, 130, 220, .10); }
+.w4 { --wt: rgba(50, 160, 90, .10); } .w5 { --wt: rgba(210, 175, 20, .13); }
+.cal .wd[class*=" w"] { background: var(--wt); border-radius: 8px; color: var(--ink); }
+.cell[class*=" w"] { background-image: linear-gradient(var(--wt), var(--wt)); }
 .cell { background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-height: 104px; padding: 5px; text-align: left; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
 .cell:hover { border-color: var(--faint); }
 .cell.other { opacity: .42; }
@@ -210,6 +215,11 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 .mini-tt b { flex: none; width: 1.5em; display: flex; align-items: center; justify-content: center; font-family: var(--f-num); color: var(--muted); background: var(--card-2); border-right: 1px solid var(--faint); }
 .mini-tt span { flex: 1; min-width: 0; padding: 1px 3px; overflow-wrap: anywhere; }
 .mini-tt span.none { color: var(--faint); }
+/* 校時ごとにうすく色分け（1〜6。7校時からはまた1の色） */
+.mini-tt .p1 { --pt: rgba(230, 90, 110, .10); } .mini-tt .p2 { --pt: rgba(240, 140, 50, .11); } .mini-tt .p3 { --pt: rgba(210, 175, 20, .13); }
+.mini-tt .p4 { --pt: rgba(50, 160, 90, .10); } .mini-tt .p5 { --pt: rgba(60, 130, 220, .10); } .mini-tt .p6 { --pt: rgba(140, 90, 210, .10); }
+.mini-tt div[class^="p"] { background: var(--pt); }
+.mini-tt div[class^="p"] b { background: var(--pt); }
 .memo-mark { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .month-list { margin-top: 16px; }
 
@@ -330,7 +340,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   .cell { min-height: 92px; border-color: #bbb; break-inside: avoid; }
   .cell.other { opacity: .35; }
   .mini-tt { display: block !important; }
-  .b, .chip, .slot, .dot { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .b, .chip, .slot, .dot, .cell, .wd, .mini-tt div, .mini-tt b { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tt-scroll { overflow: visible; }
   table.week { min-width: 0; }
   .print-only { display: block !important; }
@@ -378,7 +388,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.5';
+  var APP_VERSION = 'v11.6';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -1084,7 +1094,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
 
     var grid = h('div', { class: 'cal ' + (wk ? 'c7' : 'c5') });
     var heads = wk ? [1, 2, 3, 4, 5, 6, 0] : [1, 2, 3, 4, 5];
-    heads.forEach(function (w) { grid.appendChild(h('div', { class: 'wd' + (w === 0 ? ' sun' : w === 6 ? ' sat' : '') }, WD[w])); });
+    heads.forEach(function (w) { grid.appendChild(h('div', { class: 'wd' + (w === 0 ? ' sun' : w === 6 ? ' sat' : ' w' + w) }, WD[w])); });
 
     // 月曜はじまりで、その月をふくむ週を並べる
     var first = ds(new Date(y, m, 1)), last = ds(new Date(y, m + 1, 0));
@@ -1139,7 +1149,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
 
   function dayCell(date, other, today, tasks) {
     var w = dow(date), hol = holName(date);
-    var cell = h('button', { class: 'cell' + (other ? ' other' : '') + (date === today ? ' today' : ''), 'aria-label': fmtLong(date), onclick: function () { go('day', date); } });
+    var cell = h('button', { class: 'cell' + (w >= 1 && w <= 5 ? ' w' + w : '') + (other ? ' other' : '') + (date === today ? ' today' : ''), 'aria-label': fmtLong(date), onclick: function () { go('day', date); } });
     cell.appendChild(h('div', { class: 'n' + (hol ? ' hol' : w === 0 ? ' sun' : w === 6 ? ' sat' : '') }, h('span', null, String(pd(date).getDate())), hol ? h('small', null, hol) : null));
     var evs = eventsOn(date);
     var items = evs.map(function (e) { return h('div', { class: 'b' + (isGyoji(e) ? ' gy' : ''), style: 'background:' + evColor(e) }, (isGyoji(e) ? '🎌' : '') + e.title); });
@@ -1157,7 +1167,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       var tt = ttFor(date), rows = [];
       // 空いている校時も枠を出して、何時間目かがひと目でわかるようにする（後ろの空きは出さない）
       var last = -1; tt.forEach(function (v, i) { if (v) last = i; });
-      for (var pi = 0; pi <= last; pi++) rows.push(h('div', null, h('b', null, String(pi + 1)), h('span', { class: tt[pi] ? null : 'none' }, tt[pi] || '－')));
+      for (var pi = 0; pi <= last; pi++) rows.push(h('div', { class: 'p' + (pi % 6 + 1) }, h('b', null, String(pi + 1)), h('span', { class: tt[pi] ? null : 'none' }, tt[pi] || '－')));
       if (rows.length) cell.appendChild(h('div', { class: 'mini-tt' }, rows));
     }
     return cell;
