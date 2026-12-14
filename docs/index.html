@@ -201,7 +201,7 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 .b.tk { background: var(--card-2); color: var(--ink); border: 1px solid var(--line); }
 .b.more { background: transparent; color: var(--muted); padding: 0 2px; }
 .mini-tt { margin-top: auto; font-size: 10px; color: var(--muted); line-height: 1.3; border-top: 1px dashed var(--line); padding-top: 2px; }
-.mini-tt div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-tt div { overflow-wrap: anywhere; }
 .mini-tt b { font-family: var(--f-num); color: var(--faint); margin-right: 3px; }
 .memo-mark { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .month-list { margin-top: 16px; }
@@ -302,7 +302,9 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   .cell.today { padding: 2px; }
   .cell .n small { display: none; }
   .b { font-size: 10px; padding: 0 3px; }
-  .mini-tt { display: none; }
+  /* スマホでも月のページで時間割が見えるように（セルは縦にのびる） */
+  .mini-tt { font-size: 9.5px; line-height: 1.25; }
+  .mini-tt b { margin-right: 2px; }
   .task-form .opts { grid-template-columns: 1fr 1fr; }
   .task-form .opts button { grid-column: 1 / -1; }
   .date-head h1, .cal-head h1 { font-size: 20px; }
@@ -369,7 +371,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.1';
+  var APP_VERSION = 'v11.2';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
