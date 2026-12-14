@@ -105,6 +105,8 @@ main { padding-block: 16px 60px; }
 .seg { display: inline-flex; background: var(--card-2); border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
 .seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 99px; font-size: 13px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); font-weight: 700; }
+.seg.zoom button { font-size: 18px; font-weight: 700; padding: 2px 14px; color: var(--ink); }
+.seg.zoom button:disabled { opacity: .35; }
 .empty { color: var(--faint); font-size: 14px; padding: 10px 2px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: var(--card-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .chip.gyoji { background: var(--gyoji-soft); color: var(--gyoji); border-color: transparent; }
@@ -182,6 +184,7 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 .cal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .cal-head h1 { font-family: var(--f-head); font-size: 24px; margin: 0 4px; }
 .cal { display: grid; gap: 4px; }
+.cal-wrap { overflow-x: auto; touch-action: pan-x pan-y; }
 .cal.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .cal.c7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cal .wd { text-align: center; font-size: 12px; color: var(--muted); font-weight: 700; padding: 4px 0; }
@@ -371,7 +374,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.2';
+  var APP_VERSION = 'v11.3';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -1013,6 +1016,29 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   }
 
   // ================= 月 =================
+  // カレンダーの大きさ（＋－ボタンと、2本指でひろげる・つまむ）。claude.ai の中ではページ全体のズームができないため
+  var ZOOM_MIN = 1, ZOOM_MAX = 2.5, ZOOM_KEY = 'cadence.calZoom';
+  var calZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, parseFloat(lsGet(ZOOM_KEY)) || 1));
+  function setCalZoom(z) { calZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 4) / 4)); lsSet(ZOOM_KEY, String(calZoom)); }
+  function zoomWrap(grid) {
+    // 大きくしたときは横にスクロールできるようにし、1本指の横スワイプで月が変わらないようにする（tt-scroll）
+    var wrap = h('div', { class: 'cal-wrap' + (calZoom > 1 ? ' tt-scroll' : '') }, grid);
+    grid.style.zoom = calZoom; grid.style.width = (100 * calZoom) + '%';
+    var d0 = 0, z0 = 1, live = 1;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    wrap.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = live = calZoom; } }, { passive: true });
+    wrap.addEventListener('touchmove', function (e) {
+      if (e.touches.length !== 2 || !d0) return;
+      e.preventDefault();
+      live = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z0 * dist(e.touches) / d0));
+      grid.style.zoom = live; grid.style.width = (100 * live) + '%';
+    }, { passive: false });
+    wrap.addEventListener('touchend', function (e) {
+      if (!d0 || e.touches.length) return;
+      d0 = 0; setCalZoom(live); renderAll();
+    });
+    return wrap;
+  }
   function renderMonth(root) {
     var y = UI.my[0], m = UI.my[1], wk = S.settings.showWeekend;
     root.innerHTML = '';
@@ -1024,6 +1050,9 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       h('div', { class: 'spacer' }),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'optWeekend', checked: wk, onchange: function (e) { S.settings.showWeekend = e.target.checked; persist('settings'); renderAll(); } }), '土日'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'optCalTT', checked: S.settings.calTT, onchange: function (e) { S.settings.calTT = e.target.checked; persist('settings'); renderAll(); } }), '時間割'),
+      h('div', { class: 'seg zoom', role: 'group', 'aria-label': 'カレンダーの大きさ' },
+        h('button', { 'aria-label': '小さく', disabled: calZoom <= ZOOM_MIN, onclick: function () { setCalZoom(calZoom - 0.25); renderAll(); } }, '－'),
+        h('button', { 'aria-label': '大きく', disabled: calZoom >= ZOOM_MAX, onclick: function () { setCalZoom(calZoom + 0.25); renderAll(); } }, '＋')),
       printBtn(),
       h('button', { class: 'btn primary small', onclick: function () { openEvent(null, ds(new Date(y, m, 1)) > todayS() || ds(new Date(y, m + 1, 0)) < todayS() ? ds(new Date(y, m, 1)) : todayS()); } }, '＋ 予定・行事')
     ));
@@ -1042,7 +1071,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       cur = addDays(cur, 1);
       if (cur > last && dow(cur) === 1) break;
     }
-    root.appendChild(grid);
+    root.appendChild(zoomWrap(grid));
 
     // 出欠のまとめ
     if (S.settings.kids.length) {
