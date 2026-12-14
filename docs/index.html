@@ -197,6 +197,7 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 .cell[class*=" w"] { background-image: linear-gradient(var(--wt), var(--wt)); }
 /* 下へスクロールしても曜日がわかるように：大きさがふつうのときは曜日の見出しを上に止める。どのマスにも日付の横に曜日を出す */
 .cal-wrap.z1 { overflow: visible; }
+.zsz { position: relative; }
 .cal-wrap.z1 .cal .wd { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--top-h, 0px)); z-index: 5; box-shadow: 0 2px 0 var(--paper), 0 -4px 0 var(--paper); }
 .cal-wrap.z1 .cal .wd[class*=" w"] { background: linear-gradient(var(--wt), var(--wt)), var(--paper); }
 .cal-wrap.z1 .cal .wd.sun, .cal-wrap.z1 .cal .wd.sat { background: var(--paper); }
@@ -349,6 +350,8 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   .mini-tt { display: block !important; }
   .b, .chip, .slot, .dot, .cell, .wd, .mini-tt div, .mini-tt b { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tt-scroll { overflow: visible; }
+  .cal-wrap .cal { transform: none !important; width: auto !important; }
+  .zsz { width: auto !important; height: auto !important; }
   table.week { min-width: 0; }
   .print-only { display: block !important; }
 }
@@ -395,7 +398,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.8';
+  var APP_VERSION = 'v11.9';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -1047,14 +1050,24 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     if (t) document.documentElement.style.setProperty('--top-h', t.offsetHeight + 'px');
   }
   window.addEventListener('resize', setTopH);
+  // 月のカレンダーの大きさ。CSS の zoom は Safari と Chrome で動きがちがうので使わず、transform: scale だけで大きくする。
+  // wrap（横スクロールする箱）＞ sizer（大きくしたあとの広さを持つ箱）＞ grid（ふつうの幅で並べて、scale で大きく見せる）
   function zoomWrap(grid) {
-    // 大きくしたときは横にスクロールできるようにし、1本指の横スワイプで月が変わらないようにする（tt-scroll）
-    var wrap = h('div', { class: 'cal-wrap' + (calZoom > 1 ? ' tt-scroll' : ' z1') }, grid);
-    setTopH();
-    function apply(z) { grid.style.zoom = z; grid.style.width = (100 * z) + '%'; }
-    apply(calZoom);
-    // 指を動かしている間は transform で拡大するだけ（画面を組み直さないので なめらか）。指をはなしたら大きさを確定する。
-    // 指の間にあったところが、指のあとについていくようにする（ずらしながら広げても、ねらったところが指の間に残る）
+    var sizer = h('div', { class: 'zsz' }, grid);
+    var wrap = h('div', { class: 'cal-wrap' + (calZoom > 1 ? ' tt-scroll' : ' z1') }, sizer);
+    function layout() {
+      setTopH();
+      grid.style.transform = ''; grid.style.transformOrigin = '0 0';
+      if (calZoom <= 1) { grid.style.width = ''; sizer.style.width = ''; sizer.style.height = ''; return; }
+      var W = wrap.clientWidth;
+      grid.style.width = W + 'px';
+      var H = grid.offsetHeight;
+      grid.style.transform = 'scale(' + calZoom + ')';
+      sizer.style.width = (W * calZoom) + 'px'; sizer.style.height = (H * calZoom) + 'px';
+    }
+    wrap._layout = layout;
+    // 指を動かしている間は transform を変えるだけ（なめらか）。指をはなしたら大きさを確定する。
+    // 指の間にあったところが、指のあとについていくようにする
     var d0 = 0, z0 = 1, live = 1, sx = 0, sy = 0, cx = 0, cy = 0, px = 0, py = 0;
     function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
     function mid(t) { return [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2]; }
@@ -1063,9 +1076,10 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       d0 = dist(e.touches); z0 = live = calZoom;
       var m = mid(e.touches), r = wrap.getBoundingClientRect();
       sx = cx = m[0]; sy = cy = m[1];
-      // 表の左上から見た、指の間の位置（画面の大きさで）。表は wrap の左上に置いてあり、横は wrap の中でスクロールする
+      // 表の左上から見た、指の間の位置（画面上の大きさで）
       px = sx - r.left + wrap.scrollLeft; py = sy - r.top;
-      grid.style.transformOrigin = (px / z0) + 'px ' + (py / z0) + 'px';
+      if (z0 <= 1) { grid.style.width = grid.offsetWidth + 'px'; sizer.style.height = grid.offsetHeight + 'px'; }
+      grid.style.transformOrigin = '0 0';
       grid.style.willChange = 'transform';
     }, { passive: true });
     wrap.addEventListener('touchmove', function (e) {
@@ -1073,20 +1087,21 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       e.preventDefault();
       var m = mid(e.touches); cx = m[0]; cy = m[1];
       live = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z0 * dist(e.touches) / d0));
-      grid.style.transform = 'translate(' + ((cx - sx) / z0) + 'px,' + ((cy - sy) / z0) + 'px) scale(' + (live / z0) + ')';
+      var s = live / z0;
+      grid.style.transform = 'translate(' + (cx - sx + px - px * s) + 'px,' + (cy - sy + py - py * s) + 'px) scale(' + live + ')';
     }, { passive: false });
     // iPhone・iPad の Safari が画面全体を拡大しないように
     ['gesturestart', 'gesturechange'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.preventDefault(); }); });
     function end() {
       if (!d0) return;
       d0 = 0;
-      grid.style.transform = ''; grid.style.willChange = '';
+      grid.style.willChange = '';
       setCalZoom(live);
       var k = calZoom / z0;
-      apply(calZoom);
-      // 先に横スクロールできる形にしてから、位置を合わせる
+      // 先に横スクロールできる形にしてから、大きさと位置を合わせる
       wrap.classList.toggle('tt-scroll', calZoom > 1);
       wrap.classList.toggle('z1', calZoom <= 1);
+      layout();
       var r = wrap.getBoundingClientRect();
       wrap.scrollLeft = px * k - (cx - r.left);
       window.scrollBy(0, r.top + py * k - cy);
@@ -1097,6 +1112,8 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     wrap.addEventListener('touchcancel', end);
     return wrap;
   }
+  // 画面の向きや幅が変わったら、大きくした表を合わせ直す
+  window.addEventListener('resize', function () { var w = document.querySelector('.cal-wrap'); if (w && w._layout && w.offsetParent) w._layout(); });
   function renderMonth(root) {
     var y = UI.my[0], m = UI.my[1], wk = S.settings.showWeekend;
     root.innerHTML = '';
@@ -1129,7 +1146,9 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       cur = addDays(cur, 1);
       if (cur > last && dow(cur) === 1) break;
     }
-    root.appendChild(zoomWrap(grid));
+    var zw = zoomWrap(grid);
+    root.appendChild(zw);
+    zw._layout();
 
     // 出欠のまとめ
     if (S.settings.kids.length) {
