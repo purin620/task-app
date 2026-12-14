@@ -198,6 +198,8 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 /* 下へスクロールしても曜日がわかるように：大きさがふつうのときは曜日の見出しを上に止める。どのマスにも日付の横に曜日を出す */
 .cal-wrap.z1 { overflow: visible; }
 .zsz { position: relative; }
+/* 大きくしたときは、カレンダーが自分の中で上下左右にスクロールする箱になる（外側の画面のスクロールにたよらない） */
+.cal-wrap.zb { overflow: auto; height: var(--cal-h, 70vh); overscroll-behavior: auto; border-radius: 10px; }
 .cal-wrap.z1 .cal .wd { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--top-h, 0px)); z-index: 5; box-shadow: 0 2px 0 var(--paper), 0 -4px 0 var(--paper); }
 .cal-wrap.z1 .cal .wd[class*=" w"] { background: linear-gradient(var(--wt), var(--wt)), var(--paper); }
 .cal-wrap.z1 .cal .wd.sun, .cal-wrap.z1 .cal .wd.sat { background: var(--paper); }
@@ -398,7 +400,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.9';
+  var APP_VERSION = 'v11.10';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -1054,9 +1056,14 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   // wrap（横スクロールする箱）＞ sizer（大きくしたあとの広さを持つ箱）＞ grid（ふつうの幅で並べて、scale で大きく見せる）
   function zoomWrap(grid) {
     var sizer = h('div', { class: 'zsz' }, grid);
-    var wrap = h('div', { class: 'cal-wrap' + (calZoom > 1 ? ' tt-scroll' : ' z1') }, sizer);
+    var wrap = h('div', { class: 'cal-wrap' + (calZoom > 1 ? ' tt-scroll zb' : ' z1') }, sizer);
     function layout() {
       setTopH();
+      // 箱の高さ＝見えている画面の高さ。iPad などで手帳全体が縦に長く表示されるときは、画面（screen）の大きさで上限をつける
+      var land = (screen.orientation && /landscape/.test(screen.orientation.type)) || Math.abs(window.orientation || 0) === 90;
+      var scr = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+      var topH = (document.querySelector('.top') || {}).offsetHeight || 0;
+      wrap.style.setProperty('--cal-h', Math.max(240, Math.min(innerHeight, scr - 90) - topH - 16) + 'px');
       grid.style.transform = ''; grid.style.transformOrigin = '0 0';
       if (calZoom <= 1) { grid.style.width = ''; sizer.style.width = ''; sizer.style.height = ''; return; }
       var W = wrap.clientWidth;
@@ -1077,7 +1084,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       var m = mid(e.touches), r = wrap.getBoundingClientRect();
       sx = cx = m[0]; sy = cy = m[1];
       // 表の左上から見た、指の間の位置（画面上の大きさで）
-      px = sx - r.left + wrap.scrollLeft; py = sy - r.top;
+      px = sx - r.left + wrap.scrollLeft; py = sy - r.top + wrap.scrollTop;
       if (z0 <= 1) { grid.style.width = grid.offsetWidth + 'px'; sizer.style.height = grid.offsetHeight + 'px'; }
       grid.style.transformOrigin = '0 0';
       grid.style.willChange = 'transform';
@@ -1101,10 +1108,14 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       // 先に横スクロールできる形にしてから、大きさと位置を合わせる
       wrap.classList.toggle('tt-scroll', calZoom > 1);
       wrap.classList.toggle('z1', calZoom <= 1);
+      wrap.classList.toggle('zb', calZoom > 1);
       layout();
       var r = wrap.getBoundingClientRect();
       wrap.scrollLeft = px * k - (cx - r.left);
-      window.scrollBy(0, r.top + py * k - cy);
+      wrap.scrollTop = py * k - (cy - r.top);
+      // 箱の中で合わせきれなかった分だけ、外側の画面を動かす（動かせないときは何もおきない）
+      var ty = r.top + py * k - wrap.scrollTop;
+      if (Math.abs(ty - cy) > 1) window.scrollBy(0, ty - cy);
       var bs = document.querySelectorAll('.seg.zoom button');
       if (bs.length === 2) { bs[0].disabled = calZoom <= ZOOM_MIN; bs[1].disabled = calZoom >= ZOOM_MAX; }
     }
