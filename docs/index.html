@@ -203,9 +203,13 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 .b.gy { background: var(--gyoji); font-weight: 700; }
 .b.tk { background: var(--card-2); color: var(--ink); border: 1px solid var(--line); }
 .b.more { background: transparent; color: var(--muted); padding: 0 2px; }
-.mini-tt { margin-top: auto; font-size: 10px; color: var(--muted); line-height: 1.3; border-top: 1px dashed var(--line); padding-top: 2px; }
-.mini-tt div { overflow-wrap: anywhere; }
-.mini-tt b { font-family: var(--f-num); color: var(--faint); margin-right: 3px; }
+/* 月の時間割：校時ごとに枠で区切る（左に校時の番号の列） */
+.mini-tt { margin-top: auto; font-size: 10px; color: var(--ink); line-height: 1.3; border: 1px solid var(--faint); border-radius: 4px; overflow: hidden; background: var(--card); }
+.mini-tt div { display: flex; border-top: 1px solid var(--faint); }
+.mini-tt div:first-child { border-top: 0; }
+.mini-tt b { flex: none; width: 1.5em; display: flex; align-items: center; justify-content: center; font-family: var(--f-num); color: var(--muted); background: var(--card-2); border-right: 1px solid var(--faint); }
+.mini-tt span { flex: 1; min-width: 0; padding: 1px 3px; overflow-wrap: anywhere; }
+.mini-tt span.none { color: var(--faint); }
 .memo-mark { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .month-list { margin-top: 16px; }
 
@@ -307,7 +311,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   .b { font-size: 10px; padding: 0 3px; }
   /* スマホでも月のページで時間割が見えるように（セルは縦にのびる） */
   .mini-tt { font-size: 9.5px; line-height: 1.25; }
-  .mini-tt b { margin-right: 2px; }
+  .mini-tt span { padding: 1px 2px; }
   .task-form .opts { grid-template-columns: 1fr 1fr; }
   .task-form .opts button { grid-column: 1 / -1; }
   .date-head h1, .cal-head h1 { font-size: 20px; }
@@ -374,7 +378,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.4';
+  var APP_VERSION = 'v11.5';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -1151,7 +1155,9 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     if (d && d.memo) cell.appendChild(h('div', { class: 'memo-mark' }, '📝 ' + d.memo.split('\n')[0]));
     if (S.settings.calTT && !hol && w !== 0 && w !== 6) {
       var tt = ttFor(date), rows = [];
-      tt.forEach(function (v, i) { if (v) rows.push(h('div', null, h('b', null, String(i + 1)), v)); });
+      // 空いている校時も枠を出して、何時間目かがひと目でわかるようにする（後ろの空きは出さない）
+      var last = -1; tt.forEach(function (v, i) { if (v) last = i; });
+      for (var pi = 0; pi <= last; pi++) rows.push(h('div', null, h('b', null, String(pi + 1)), h('span', { class: tt[pi] ? null : 'none' }, tt[pi] || '－')));
       if (rows.length) cell.appendChild(h('div', { class: 'mini-tt' }, rows));
     }
     return cell;
