@@ -395,7 +395,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.7';
+  var APP_VERSION = 'v11.8';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -1053,35 +1053,43 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     setTopH();
     function apply(z) { grid.style.zoom = z; grid.style.width = (100 * z) + '%'; }
     apply(calZoom);
-    // 指を動かしている間は transform で拡大するだけ（画面を組み直さないので なめらか）。指をはなしたら大きさを確定する
-    var d0 = 0, z0 = 1, live = 1, mx = 0, my = 0, rect = null;
+    // 指を動かしている間は transform で拡大するだけ（画面を組み直さないので なめらか）。指をはなしたら大きさを確定する。
+    // 指の間にあったところが、指のあとについていくようにする（ずらしながら広げても、ねらったところが指の間に残る）
+    var d0 = 0, z0 = 1, live = 1, sx = 0, sy = 0, cx = 0, cy = 0, px = 0, py = 0;
     function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    function mid(t) { return [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2]; }
     wrap.addEventListener('touchstart', function (e) {
       if (e.touches.length !== 2) return;
-      d0 = dist(e.touches); z0 = live = calZoom; rect = grid.getBoundingClientRect();
-      mx = (e.touches[0].clientX + e.touches[1].clientX) / 2; my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      grid.style.transformOrigin = ((mx - rect.left) / z0) + 'px ' + ((my - rect.top) / z0) + 'px';
+      d0 = dist(e.touches); z0 = live = calZoom;
+      var m = mid(e.touches), r = wrap.getBoundingClientRect();
+      sx = cx = m[0]; sy = cy = m[1];
+      // 表の左上から見た、指の間の位置（画面の大きさで）。表は wrap の左上に置いてあり、横は wrap の中でスクロールする
+      px = sx - r.left + wrap.scrollLeft; py = sy - r.top;
+      grid.style.transformOrigin = (px / z0) + 'px ' + (py / z0) + 'px';
       grid.style.willChange = 'transform';
     }, { passive: true });
     wrap.addEventListener('touchmove', function (e) {
       if (e.touches.length !== 2 || !d0) return;
       e.preventDefault();
+      var m = mid(e.touches); cx = m[0]; cy = m[1];
       live = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z0 * dist(e.touches) / d0));
-      grid.style.transform = 'scale(' + (live / z0) + ')';
+      grid.style.transform = 'translate(' + ((cx - sx) / z0) + 'px,' + ((cy - sy) / z0) + 'px) scale(' + (live / z0) + ')';
     }, { passive: false });
+    // iPhone・iPad の Safari が画面全体を拡大しないように
+    ['gesturestart', 'gesturechange'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.preventDefault(); }); });
     function end() {
       if (!d0) return;
       d0 = 0;
       grid.style.transform = ''; grid.style.willChange = '';
       setCalZoom(live);
-      // 指の間にあったところが、確定したあとも同じ場所に来るようにスクロールを合わせる
       var k = calZoom / z0;
-      var px = mx - rect.left, py = my - rect.top;
       apply(calZoom);
-      wrap.scrollLeft += px * k - px;
-      window.scrollBy(0, py * k - py);
+      // 先に横スクロールできる形にしてから、位置を合わせる
       wrap.classList.toggle('tt-scroll', calZoom > 1);
       wrap.classList.toggle('z1', calZoom <= 1);
+      var r = wrap.getBoundingClientRect();
+      wrap.scrollLeft = px * k - (cx - r.left);
+      window.scrollBy(0, r.top + py * k - cy);
       var bs = document.querySelectorAll('.seg.zoom button');
       if (bs.length === 2) { bs[0].disabled = calZoom <= ZOOM_MIN; bs[1].disabled = calZoom >= ZOOM_MAX; }
     }
