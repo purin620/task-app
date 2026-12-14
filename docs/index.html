@@ -195,6 +195,13 @@ table.att-table .wide { text-align: left; white-space: pre-line; font-size: 12px
 .w4 { --wt: rgba(50, 160, 90, .10); } .w5 { --wt: rgba(210, 175, 20, .13); }
 .cal .wd[class*=" w"] { background: var(--wt); border-radius: 8px; color: var(--ink); }
 .cell[class*=" w"] { background-image: linear-gradient(var(--wt), var(--wt)); }
+/* 下へスクロールしても曜日がわかるように：大きさがふつうのときは曜日の見出しを上に止める。どのマスにも日付の横に曜日を出す */
+.cal-wrap.z1 { overflow: visible; }
+.cal-wrap.z1 .cal .wd { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--top-h, 0px)); z-index: 5; box-shadow: 0 2px 0 var(--paper), 0 -4px 0 var(--paper); }
+.cal-wrap.z1 .cal .wd[class*=" w"] { background: linear-gradient(var(--wt), var(--wt)), var(--paper); }
+.cal-wrap.z1 .cal .wd.sun, .cal-wrap.z1 .cal .wd.sat { background: var(--paper); }
+.cell .n .dw { font-family: var(--f-body); font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: var(--wt, transparent); color: var(--muted); }
+.cell .n.sun .dw, .cell .n.sat .dw, .cell .n.hol .dw { color: inherit; }
 .cell { background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-height: 104px; padding: 5px; text-align: left; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
 .cell:hover { border-color: var(--faint); }
 .cell.other { opacity: .42; }
@@ -388,7 +395,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.6';
+  var APP_VERSION = 'v11.7';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -1034,9 +1041,16 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var ZOOM_MIN = 1, ZOOM_MAX = 2.5, ZOOM_KEY = 'cadence.calZoom';
   var calZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, parseFloat(lsGet(ZOOM_KEY)) || 1));
   function setCalZoom(z) { calZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100)); lsSet(ZOOM_KEY, String(calZoom)); }
+  // 上のタブの高さ（曜日の見出しをその下に止めるため）
+  function setTopH() {
+    var t = document.querySelector('.top');
+    if (t) document.documentElement.style.setProperty('--top-h', t.offsetHeight + 'px');
+  }
+  window.addEventListener('resize', setTopH);
   function zoomWrap(grid) {
     // 大きくしたときは横にスクロールできるようにし、1本指の横スワイプで月が変わらないようにする（tt-scroll）
-    var wrap = h('div', { class: 'cal-wrap' + (calZoom > 1 ? ' tt-scroll' : '') }, grid);
+    var wrap = h('div', { class: 'cal-wrap' + (calZoom > 1 ? ' tt-scroll' : ' z1') }, grid);
+    setTopH();
     function apply(z) { grid.style.zoom = z; grid.style.width = (100 * z) + '%'; }
     apply(calZoom);
     // 指を動かしている間は transform で拡大するだけ（画面を組み直さないので なめらか）。指をはなしたら大きさを確定する
@@ -1067,6 +1081,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       wrap.scrollLeft += px * k - px;
       window.scrollBy(0, py * k - py);
       wrap.classList.toggle('tt-scroll', calZoom > 1);
+      wrap.classList.toggle('z1', calZoom <= 1);
       var bs = document.querySelectorAll('.seg.zoom button');
       if (bs.length === 2) { bs[0].disabled = calZoom <= ZOOM_MIN; bs[1].disabled = calZoom >= ZOOM_MAX; }
     }
@@ -1150,7 +1165,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   function dayCell(date, other, today, tasks) {
     var w = dow(date), hol = holName(date);
     var cell = h('button', { class: 'cell' + (w >= 1 && w <= 5 ? ' w' + w : '') + (other ? ' other' : '') + (date === today ? ' today' : ''), 'aria-label': fmtLong(date), onclick: function () { go('day', date); } });
-    cell.appendChild(h('div', { class: 'n' + (hol ? ' hol' : w === 0 ? ' sun' : w === 6 ? ' sat' : '') }, h('span', null, String(pd(date).getDate())), hol ? h('small', null, hol) : null));
+    cell.appendChild(h('div', { class: 'n' + (hol ? ' hol' : w === 0 ? ' sun' : w === 6 ? ' sat' : '') }, h('span', null, String(pd(date).getDate())), h('span', { class: 'dw' }, WD[w]), hol ? h('small', null, hol) : null));
     var evs = eventsOn(date);
     var items = evs.map(function (e) { return h('div', { class: 'b' + (isGyoji(e) ? ' gy' : ''), style: 'background:' + evColor(e) }, (isGyoji(e) ? '🎌' : '') + e.title); });
     tasks.filter(function (t) { return !t.done && t.due === date; }).forEach(function (t) { items.push(h('div', { class: 'b tk' }, '☑ ' + t.title)); });
