@@ -87,7 +87,8 @@ let busy=false,ac=null;
 
 const label=(h,m)=>m===0?h+'じ':h+'じはん';
 const sub=(h,m)=>m===0?'':h+'じ30ぷん';
-const say=(h,m)=>m===0?h+'じ':h+'じ はん';
+const YOMI=['','いちじ','にじ','さんじ','よじ','ごじ','ろくじ','しちじ','はちじ','くじ','じゅうじ','じゅういちじ','じゅうにじ'];
+const say=(h,m)=>m===0?YOMI[h]:YOMI[h]+' はん';
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
