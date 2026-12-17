@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>とけい よもう</title>
-<meta name="claude:search" content="時計の絵を見て、何時か（ちょうど・はん）をボタンでえらぶ、こども向けの時計の読み方クイズ。短い針は赤、長い針は青で、大きな答えボタンと星集めがある。アナログ時計、時刻の読み取り、算数の練習アプリ。">
+<meta name="claude:search" content="時計の絵を見て何時かをボタンでえらぶ遊び方と、「9じは どれ？」を聞いて時計の絵をえらぶ遊び方がある、こども向けの時計の読み方クイズ。短い針は赤、長い針は青で、大きな答えボタンと星集めがある。アナログ時計、時刻の読み取り、算数の練習アプリ。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -22,6 +22,12 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:900;marg
 button:focus-visible{outline:4px solid var(--mn);outline-offset:3px}
 main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;padding:8px max(16px,4vw) 24px;max-width:1240px;margin:0 auto}
 @media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}}
+.pick .clockbox{display:none}.pick{grid-template-columns:minmax(0,1fr)}
+.pick #opts{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:clamp(10px,2.5vw,28px)}
+@media(max-width:560px){.pick #opts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.ck{padding:10px;min-height:0}.ck svg{width:100%;max-width:300px;height:auto;display:block}
+.ck.yes{background:#d9f5e3;color:var(--ink)}
+button.ask{display:block;width:100%;background:none;border:0;color:var(--ink);font-family:inherit;cursor:pointer;padding:4px}
 .clockbox{display:grid;justify-items:center;gap:10px;position:relative}
 svg#clock{width:min(100%,58vh,520px);height:auto;display:block}
 .key{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-weight:700;font-size:16px}
@@ -54,6 +60,9 @@ svg#clock{width:min(100%,58vh,520px);height:auto;display:block}
 <body>
 <header>
   <h1>とけい よもう</h1>
+  <div class="grp" role="group" aria-label="あそびかた"><span>あそびかた</span>
+    <button id="md-0" data-md="0">よむ</button><button id="md-1" data-md="1">えらぶ</button>
+  </div>
   <div class="grp" role="group" aria-label="もんだい"><span>もんだい</span>
     <button id="lv-0" data-lv="0">ちょうど</button><button id="lv-1" data-lv="1">はん</button><button id="lv-2" data-lv="2">まぜる</button>
   </div>
@@ -64,14 +73,14 @@ svg#clock{width:min(100%,58vh,520px);height:auto;display:block}
     <button id="sp" aria-pressed="true">あり</button>
   </div>
 </header>
-<main>
+<main id="main">
   <div class="clockbox">
     <svg id="clock" viewBox="0 0 220 220" role="img" aria-label="とけい"></svg>
     <div class="mark" id="mark"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#e5383b" stroke-width="10"/></svg></div>
     <div class="key"><b><i style="width:28px;background:var(--hr)"></i>みじかい はり ＝ なんじ</b><b><i style="width:44px;background:var(--mn)"></i>ながい はり ＝ なんぷん</b></div>
   </div>
   <div class="ans">
-    <p class="ask">なんじ かな？</p>
+    <button class="ask" id="ask">なんじ かな？</button>
     <div class="ans" id="opts"></div>
     <p class="msg" id="msg" aria-live="polite"></p>
     <div class="stars" id="stars" aria-label="ほし"></div>
@@ -82,7 +91,7 @@ svg#clock{width:min(100%,58vh,520px);height:auto;display:block}
 {
 const $=i=>document.getElementById(i);
 const GOAL=10;
-let S={lv:0,n:3,sp:true,q:null,stars:0,miss:0,wrong:[]};
+let S={md:0,lv:0,n:3,sp:true,q:null,stars:0,miss:0,wrong:[]};
 let busy=false,ac=null;
 
 const label=(h,m)=>m===0?h+'じ':h+'じはん';
@@ -92,22 +101,20 @@ const say=(h,m)=>m===0?YOMI[h]:YOMI[h]+' はん';
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-function drawFace(){
-  let t='<circle cx="110" cy="114" r="100" fill="rgba(0,0,0,.18)"/>';
+function clockSVG(h,m){
+  let t='<svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="114" r="100" fill="rgba(0,0,0,.18)"/>';
   t+='<circle cx="110" cy="110" r="100" fill="var(--rim)"/><circle cx="110" cy="110" r="91" fill="var(--face)"/>';
   for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5===0,r1=big?80:84,r2=88;
     t+=`<line x1="${110+r1*Math.sin(a)}" y1="${110-r1*Math.cos(a)}" x2="${110+r2*Math.sin(a)}" y2="${110-r2*Math.cos(a)}" stroke="#2a1e0c" stroke-width="${big?3:1.2}" stroke-linecap="round"/>`}
   for(let n=1;n<=12;n++){const a=n*30*Math.PI/180;
     t+=`<text x="${110+66*Math.sin(a)}" y="${110-66*Math.cos(a)}" font-size="22" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#2a1e0c" font-family="Zen Maru Gothic,sans-serif">${n}</text>`}
-  t+='<g id="hh"><line x1="110" y1="122" x2="110" y2="62" stroke="var(--hr)" stroke-width="10" stroke-linecap="round"/></g>';
-  t+='<g id="mh"><line x1="110" y1="126" x2="110" y2="34" stroke="var(--mn)" stroke-width="6" stroke-linecap="round"/></g>';
-  t+='<circle cx="110" cy="110" r="7" fill="#2a1e0c"/><circle cx="110" cy="110" r="2.5" fill="var(--face)"/>';
-  $('clock').innerHTML=t;
+  t+=`<line x1="110" y1="122" x2="110" y2="62" stroke="var(--hr)" stroke-width="10" stroke-linecap="round" transform="rotate(${(h%12+m/60)*30} 110 110)"/>`;
+  t+=`<line x1="110" y1="126" x2="110" y2="34" stroke="var(--mn)" stroke-width="6" stroke-linecap="round" transform="rotate(${m*6} 110 110)"/>`;
+  return t+'<circle cx="110" cy="110" r="7" fill="#2a1e0c"/><circle cx="110" cy="110" r="2.5" fill="var(--face)"/></svg>';
 }
 function setHands(h,m){
-  $('hh').setAttribute('transform',`rotate(${(h%12+m/60)*30} 110 110)`);
-  $('mh').setAttribute('transform',`rotate(${m*6} 110 110)`);
-  $('clock').setAttribute('aria-label','とけい '+say(h,m));
+  const c=$('clock');c.innerHTML=clockSVG(h,m).replace(/^<svg[^>]*>|<\/svg>$/g,'');
+  c.setAttribute('aria-label','とけい '+say(h,m));
 }
 
 function newQ(){
@@ -120,16 +127,22 @@ function newQ(){
   for(const c of cand){if(opts.length>=S.n)break;if(!seen.has(key(c.h,c.m))){seen.add(key(c.h,c.m));opts.push(c)}}
   S.q={h,m,opts:shuffle(opts)};S.miss=0;S.wrong=[];
   render();
+  if(S.md===1)setTimeout(()=>speak(say(h,m)+' は どれ'),300);
 }
 
 function render(){
   document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===S.lv));
   document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===S.n));
   $('sp').setAttribute('aria-pressed',S.sp);$('sp').textContent=S.sp?'あり':'なし';
-  const q=S.q;setHands(q.h,q.m);
+  document.querySelectorAll('[data-md]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.md===S.md));
+  const q=S.q,pk=S.md===1;
+  $('main').classList.toggle('pick',pk);$('opts').style.setProperty('--c',q.opts.length);
+  $('ask').textContent=pk?label(q.h,q.m)+' は どれ？':'なんじ かな？';
+  if(!pk)setHands(q.h,q.m);
   $('opts').innerHTML=q.opts.map((o,i)=>{
     const w=S.wrong.includes(i),hint=S.miss>=2&&o.h===q.h&&o.m===q.m;
-    return `<button class="ch${w?' no':''}${hint?' hint':''}" id="o-${i}" data-i="${i}"${w?' disabled':''}>${label(o.h,o.m)}${o.m?`<small>${sub(o.h,o.m)}</small>`:''}</button>`}).join('');
+    const inner=pk?clockSVG(o.h,o.m):label(o.h,o.m)+(o.m?`<small>${sub(o.h,o.m)}</small>`:'');
+    return `<button class="ch${pk?' ck':''}${w?' no':''}${hint?' hint':''}" id="o-${i}" data-i="${i}"${w?' disabled':''} aria-label="${say(o.h,o.m)}">${inner}</button>`}).join('');
   $('stars').innerHTML=Array.from({length:GOAL},(_,i)=>`<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="${i<S.stars?'#ff7a00':'none'}" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('');
   $('done').classList.toggle('on',S.stars>=GOAL);
 }
@@ -147,7 +160,7 @@ function speak(t){
 function pick(i){
   if(busy)return;const q=S.q,o=q.opts[i],b=$('o-'+i);
   if(o.h===q.h&&o.m===q.m){
-    busy=true;b.classList.add('yes');$('mark').classList.add('on');$('msg').textContent='せいかい！';
+    busy=true;b.classList.add('yes');if(!S.md)$('mark').classList.add('on');$('msg').textContent='せいかい！';
     tone(784,.15);setTimeout(()=>tone(1047,.3),140);speak(say(q.h,q.m));
     S.stars++;
     setTimeout(()=>{$('mark').classList.remove('on');$('msg').textContent='';busy=false;
@@ -163,18 +176,19 @@ function pick(i){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.i!==undefined)return pick(+t.dataset.i);
-  if(t.dataset.lv!==undefined){S.lv=+t.dataset.lv;S.q=null;newQ();save()}
+  if(t.id==='ask')return speak(S.md?say(S.q.h,S.q.m)+' は どれ':'なんじ かな');
+  if(t.dataset.md!==undefined){S.md=+t.dataset.md;newQ();save()}
+  else if(t.dataset.lv!==undefined){S.lv=+t.dataset.lv;S.q=null;newQ();save()}
   else if(t.dataset.n!==undefined){S.n=+t.dataset.n;newQ();save()}
   else if(t.id==='sp'){S.sp=!S.sp;render();save()}
   else if(t.id==='again'){S.stars=0;newQ();save()}
 });
 
-function save(){try{localStorage.setItem('tokei.set',JSON.stringify({lv:S.lv,n:S.n,sp:S.sp}))}catch(e){}}
+function save(){try{localStorage.setItem('tokei.set',JSON.stringify({md:S.md,lv:S.lv,n:S.n,sp:S.sp}))}catch(e){}}
 window.claude?.hot?.snapshot?.(()=>S);
 function start(d){
   try{Object.assign(S,JSON.parse(localStorage.getItem('tokei.set')||'{}'))}catch(e){}
   if(d&&d.q)Object.assign(S,d);
-  drawFace();
   if(S.q)render();else newQ();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
