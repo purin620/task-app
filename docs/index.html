@@ -286,6 +286,9 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
 .picks { display: flex; flex-wrap: wrap; gap: 6px; }
 .picks button { border: 1px solid var(--line); background: var(--card-2); border-radius: 99px; padding: 8px 14px; font-size: 15px; }
 .picks button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.paste-box { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 4px 12px 10px; background: var(--card-2); }
+.paste-box summary { font-weight: 700; padding: 10px 0; cursor: pointer; }
+.paste-box textarea { width: 100%; margin-top: 8px; font-size: 16px; }
 .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
 .thumb { position: relative; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .fileface { width: 100%; height: 100%; display: grid; place-content: center; gap: 2px; padding: 6px; text-align: center; background: var(--card-2); font-size: 10px; color: var(--muted); overflow: hidden; word-break: break-all; }
@@ -408,7 +411,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
   var UI_KEY = 'cadence.ui';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var APP_VERSION = 'v11.11';
+  var APP_VERSION = 'v11.12';
   var DEF_SUBJECTS = ['朝の会', '日常生活の指導', '生活単元学習', '生活', '国語', '算数', '音楽', '図画工作', '体育',
     '自立活動', '遊びの指導', '特別活動', '学級活動', 'リズム', '制作', '課題', '体操', '委員会', 'プール', 'クラブ',
     '掃除・帰りの会'];
@@ -2139,8 +2142,11 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
           it.images.length > 1 ? h('span', { class: 'cnt' }, it.images.length + '枚') : null,
           h('button', { type: 'button', 'aria-label': '外す', onclick: function () { items.splice(i, 1); draw(); } }, '×')));
       });
-      goBtn.disabled = !items.length;
+      goBtn.disabled = !items.length && !paste.value.trim();
     }
+    // iPad のクイックメモなどを、コピーしてそのまま貼り付けられる欄
+    var paste = h('textarea', { id: 'photoPaste', rows: '5', placeholder: 'ここにメモを貼り付け（クイックメモ・メモ帳・メールなど）', 'aria-label': '貼り付けたメモ' });
+    paste.addEventListener('input', function () { goBtn.disabled = !items.length && !paste.value.trim(); });
     var addBtn = h('button', { class: 'btn', onclick: function () { input.click(); } }, CAN_IMG ? '📷 写真・ファイルをえらぶ' : '📄 ファイルをえらぶ');
     input.addEventListener('change', function () {
       var list = Array.prototype.slice.call(input.files || []);
@@ -2166,6 +2172,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       status.textContent = '読み取り中…（30秒〜1分ほどかかります）';
       var imgs = [], text = '';
       items.forEach(function (it) { imgs = imgs.concat(it.images); if (it.text) text += '\n\n=== ファイル「' + it.name + '」の内容 ===\n' + it.text; });
+      if (paste.value.trim()) text += '\n\n=== 貼り付けたメモ ===\n' + paste.value.trim();
       if (text.length > 120000) text = text.slice(0, 120000) + '\n（長いので途中まで）';
       var opts = { signal: ctl.signal, modelTier: 'default', cache: false };
       if (imgs.length) opts.images = imgs;
@@ -2181,7 +2188,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
           : c === 'rate_limited' ? '少し時間をおいてから、もう一度ためしてください。'
           : c === 'invalid_json' ? 'うまく読み取れませんでした。写真なら、明るい場所で紙全体がまっすぐ写るように撮ってみてください。'
           : '読み取れませんでした。通信を確かめて、もう一度ためしてください。';
-      }).then(function () { goBtn.disabled = !items.length; addBtn.disabled = false; stopBtn.hidden = true; });
+      }).then(function () { goBtn.disabled = !items.length && !paste.value.trim(); addBtn.disabled = false; stopBtn.hidden = true; });
     });
     stopBtn.addEventListener('click', function () { if (ctl) ctl.abort(); });
     var absMode = false;
@@ -2192,7 +2199,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
     function setIntro() {
       intro.textContent = absMode
         ? '保護者から出してもらった「欠席予定」の用紙を撮ると、欠席・遅刻・早退の予定日を読み取り、出欠に「予定」として入れます。用紙1人分ずつ読み取ってください。'
-        : (CAN_IMG ? '職員会議の資料や手書きメモの写真、' : '') + 'PDF・Word（.docx）・Excel・CSV のファイルから、予定・行事・やること・メモを読み取ります。追加する前に確認できます。' + (CAN_IMG ? '（写真は' + IMG_MAX + '枚まで）' : '');
+        : (CAN_IMG ? '職員会議の資料や手書きメモの写真、' : '') + 'PDF・Word（.docx）・Excel・CSV のファイル、貼り付けたメモから、予定・行事・やること・メモを読み取ります。追加する前に確認できます。' + (CAN_IMG ? '（写真は' + IMG_MAX + '枚まで）' : '');
       privacy.textContent = absMode
         ? '写真は読み取りのために Claude に送られます。用紙の児童名・保護者名・連絡先などは、紙や指で隠して撮ってください。だれの用紙かはここでえらぶので、名前が写っていなくても大丈夫です。'
         : '児童の名前など、個人情報が入っている部分は隠すか、のぞいてから読み取ってください。';
@@ -2207,7 +2214,11 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       })) : null;
     var close = openSheet(CAN_IMG ? '写真・ファイルから追加' : 'ファイルから追加', [
       modeSeg, intro, kidRow, privacy,
-      h('div', { class: 'acts' }, addBtn, input), thumbs, status,
+      h('div', { class: 'acts' }, addBtn, input), thumbs,
+      h('details', { class: 'paste-box' }, h('summary', null, '📝 メモを貼り付ける（クイックメモなど）'),
+        h('div', { class: 'sub' }, 'メモを開いて、文字を長押し →「すべてを選択」→「コピー」。ここを長押しして「ペースト」。手書きのメモは、画面を写真（スクリーンショット）にして上からえらんでください。'),
+        paste),
+      status,
       h('div', { class: 'acts' }, h('div', { class: 'spacer' }), stopBtn, h('button', { class: 'btn', onclick: function () { if (ctl) ctl.abort(); close(); } }, '閉じる'), goBtn)
     ]);
   }
@@ -2284,6 +2295,7 @@ table.week tr.lunch td { text-align: center; font-size: 12px; color: var(--muted
       '- events = 日付が決まっている予定・行事・会議。数日続くものは end に終わりの日。時刻がわかれば HH:MM で。',
       '- todos = 先生がやらなければならないこと（提出物、準備、連絡など）。締切がわかれば due に日付。',
       '- memos = 予定ややることに入らないが、その日に覚えておきたい連絡や決定事項。date はその話題の日（資料の日付、なければきょう）。',
+      '- メモの行頭が白丸「○」なら events（予定）、黒丸「●」なら todos（やること）として扱う。',
       '- 写真にないことは作らない。読めない字は推測しすぎず、note に「（読み取りが不確か）」と書く。',
       '- 児童の実名は書かず、「A児」のように書きかえる。',
       '- 日付は YYYY-MM-DD。わからない項目は空文字。',
